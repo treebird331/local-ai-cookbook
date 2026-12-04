@@ -1,0 +1,19 @@
+# Example systemd user unit. Install: cp to ~/.config/systemd/user/, adjust the paths, then
+#   systemctl --user daemon-reload && systemctl --user start llama-qwen38-q6
+# Left disabled (no [Install]) on purpose: start it by hand and watch the first load.
+# This is a simplified example, not the unit I run: mine also checks which card is in the slot and sends an alert on failure.
+[Unit]
+Description=llama-server Qwen3.8-27B (UD-Q6_K_XL + MTP), CUDA on Quadro RTX 8000
+# One model fills the card: list your other GPU units here (starting this one stops them).
+Conflicts=llama-inkling.service
+After=llama-inkling.service
+
+[Service]
+Environment=MODELS=%h/models
+ExecStart=%h/qwen38/run.sh
+# A foreground "docker run" does not die with the unit: stop the container explicitly.
+ExecStop=-/usr/bin/docker stop --time 20 qwen38-q6
+ExecStopPost=-/usr/bin/docker rm -f qwen38-q6
+# 143 = the container stopped on purpose (SIGTERM), not a failure.
+SuccessExitStatus=137 143
+Restart=on-failure

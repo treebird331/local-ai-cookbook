@@ -1,0 +1,13 @@
+# Downloaded weights, build output and generated media never belong in the repo.
+models/
+model/
+patches/
+output/
+input/
+state/
+*.safetensors
+*.gguf
+__pycache__/
+# Graphs are third-party: fetched by workflows/fetch-workflows.sh, never committed.
+arc-pro-b70/qwen-image-2.1/workflows/*.json
+quadro-rtx-8000/qwen-image-2.1/workflows/*.json

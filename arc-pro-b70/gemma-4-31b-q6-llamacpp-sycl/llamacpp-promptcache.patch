@@ -1,0 +1,68 @@
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index a7d382886..a859241f1 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -1546,6 +1546,22 @@ private:
+                 if (f_keep < 0.5f) {
+                     update_cache = true;
+                 }
++
++                // ... but f_keep alone is not enough to decide whether to CONSULT the cache.
++                // It is a ratio over the resident prompt, so a short auxiliary request that is
++                // a strict prefix of the incoming one scores f_keep = 1.0 and skips the cache
++                // entirely -- even though the slot covers almost none of what we are about to
++                // prefill.  On an agent workload that interleaves short auxiliary calls with a
++                // long conversation, this was 77% of slot selections, and it is why a returning
++                // conversation re-prefilled ~28k tokens instead of restoring them.
++                //
++                // f_sim_best is the fraction of the INCOMING prompt the slot already covers, so
++                // a low value means there is a lot to recompute and a cached entry is worth
++                // looking for.  The lookup is cheap and prompt_save() runs first, so consulting
++                // the cache here cannot lose the resident prompt.
++                if (f_sim_best < 0.5f) {
++                    update_cache = true;
++                }
+             }
+         }
+ 
+diff --git a/tools/server/server-task.cpp b/tools/server/server-task.cpp
+index 64afbc5ed..336ea5ae9 100644
+--- a/tools/server/server-task.cpp
++++ b/tools/server/server-task.cpp
+@@ -1788,7 +1788,7 @@ server_prompt_cache_state * server_prompt_cache::alloc(const server_prompt & pro
+ }
+ 
+ bool server_prompt_cache::load(server_prompt & prompt, const server_tokens & tokens_new, llama_context * ctx_tgt, llama_context * ctx_dft, int32_t id_slot) {
+-    const int lcp_best = prompt.tokens.get_common_prefix(tokens_new);
++    int lcp_best = prompt.tokens.get_common_prefix(tokens_new);
+ 
+     float f_keep_best = prompt.tokens.size() > 0 ? float(lcp_best) / prompt.tokens.size() : -1.0f; // empty slot: any cache entry wins
+     float f_sim_best  = float(lcp_best) / tokens_new.size();
+@@ -1811,7 +1811,26 @@ bool server_prompt_cache::load(server_prompt & prompt, const server_tokens & tok
+             continue;
+         }
+ 
+-        if (f_keep_best < f_keep_cur && f_sim_best < f_sim_cur) {
++        // Compare the ABSOLUTE number of reused tokens, not the f_keep ratio.
++        //
++        // f_keep is a ratio over the *resident* prompt, so a short prompt that
++        // happens to be a strict prefix of tokens_new scores f_keep = 1.0 --
++        // "fully preserved" -- and then `f_keep_best < f_keep_cur` can never be
++        // true, because 1.0 < 1.0 is false.  That rejected cache entries which
++        // cover almost all of tokens_new in favour of a resident prompt
++        // covering almost none of it: a 36-token auxiliary request would block
++        // the restore of a 25,819-token conversation and force a full
++        // re-prefill.  Ratios also make the decision scale-free, which is
++        // exactly wrong here -- what we are trying to avoid is recomputing
++        // tokens, and that cost is absolute.
++        //
++        // lcp_cur > lcp_best keeps the original protection (never swap in an
++        // entry that reuses fewer tokens than the slot already has) while
++        // letting a genuinely better entry win.  Losing the resident prompt is
++        // safe: the caller runs prompt_save() immediately before prompt_load(),
++        // so it is already in the cache.
++        if (lcp_cur > lcp_best && f_sim_best < f_sim_cur) {
++            lcp_best    = lcp_cur;
+             f_keep_best = f_keep_cur;
+             f_sim_best  = f_sim_cur;
+ 

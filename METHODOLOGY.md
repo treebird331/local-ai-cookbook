@@ -1,0 +1,57 @@
+# Methodology
+
+How the numbers in the recipes were measured. Every recipe states which of these methods produced its table.
+
+## Rules
+
+| Rule | Detail |
+|---|---|
+| Client side | every figure is timed by a client from outside the server (streamed chunks, wall clock). Server-reported counters are not used for results. |
+| Dated | every table names the date of the measurement. Where a day was not recorded, the table says so. |
+| One machine | all results come from one host, described in [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) and [hardware/quadro-rtx-8000.md](hardware/quadro-rtx-8000.md) (the two cards take turns in its single PCIe slot), unless a recipe names another host. They do not predict other hardware. |
+| Warm service | image and video timings start with the model service already running and the models loaded. The first job after a start also loads weights from disk and is reported separately when it was recorded. |
+| One change per A/B | a comparison changes one thing (a flag, a quantisation, a patch) and keeps prompts, seed and the rest of the stack identical. When more than one thing changed, the result is not used as evidence for either. |
+| Medians | repeated runs are summarised by the median; minimum and maximum are given where recorded. |
+| Not measured | a number the sources do not contain is written "not measured". Nothing is estimated unless the table says "estimate" and names the basis. |
+| Units | tok/s = tokens per second; s = seconds; GiB = 1024^3 bytes; GB = 10^9 bytes (used only where a source used it). TTFT = time to first token. |
+
+## LLM measurements (gpubench, 2026-11-13)
+
+A client-side suite, run by the author, that targets any OpenAI-compatible server. Used for the Qwen3.8-27B recipe.
+
+| Measure | How |
+|---|---|
+| Token counts | before a run, two prompts of different length calibrate server tokens per fixture token, so "32K" is 32K tokens of the server's own tokenizer |
+| Cold prefill | every request starts with a unique tag so no prefix is cached; prefill tok/s = prompt tokens / TTFT. 5 repetitions up to 16K-token prompts, 3 above |
+| Decode | tok/s after the first token (TTFT excluded), streamed chunks; 3 repetitions, a different topic per repetition; thinking off. One streamed chunk can hold several tokens under speculative decoding. |
+| Warm follow-up | the next turn of the same conversation, so the prefix is reusable; "mid-edit" inserts one line at 50% of the prompt, so only the first half is reusable |
+| Agent session | 20 turns, a scripted history of about 22K tokens plus 2K tokens of tool output per turn, identical for every run |
+| Concurrency | 1, 2, 4, 8 simultaneous streams at 4K and 32K prompts; total tok/s across streams |
+| Load time | service stop, start, until the first token |
+| Power and temperature | a sampler reads the GPU's power, temperature and memory counters during each workload; energy = integrated power over the request window |
+| Correctness gate | 34 short questions with checkable answers; a sanity check, not a quality benchmark |
+
+The suite is not published; the figures in the recipes are the reported medians.
+
+## Earlier vLLM campaign (2026-08-19)
+
+An A/B campaign using the harness from the upstream B70 cookbook ([SergiioB/intel-arc-pro-b70-inference-cookbook](https://github.com/SergiioB/intel-arc-pro-b70-inference-cookbook)):
+512-token prompt and 128-token output, 5 repetitions, greedy, cold cache, decode rate = tokens after the first token / time after the first token, measured at the client.
+It compared MTP depths and draft precision on a different configuration (prefix cache off); the recipe reports it separately from the 2026-11-13 table.
+
+## Image and video timings
+
+| Measure | How |
+|---|---|
+| Image | wall clock from queueing the sampling graph to the saved file, with the text-encoder step reported separately for the H3 models; medians of warm repetitions in the gpubench baseline (2026-11-13), single timed runs in the project sheet (2026-11-11) |
+| Video | the same, for a 5 s clip at 24 fps; "past the card" is how far the working set exceeded the card's VRAM and spilled into host RAM, as recorded in the project notes |
+| Seconds per step | the per-step time of the sampling loop. How it was read is not recorded in my notes; the total seconds also include model load and decode, so steps x s/step is less than the total |
+
+## Gemma-4-31B
+
+The only decode figure (15.47 tok/s, thinking off) comes from an earlier benchmark harness of the author's (protocol `uniform-v1`, 2026-07-15) that is not the gpubench suite and is not published.
+VRAM figures come from load tests on 2026-06-19 (peak resident VRAM after load at the stated context). Everything else for that recipe is "not measured".
+
+## Reproducing
+
+Run your own client against the same server settings. Compare against these tables only on the same stack (pinned image, same flags).

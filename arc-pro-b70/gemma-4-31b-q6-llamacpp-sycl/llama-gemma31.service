@@ -1,0 +1,25 @@
+# Example systemd user unit. Install: cp to ~/.config/systemd/user/, adjust the paths, then
+#   systemctl --user daemon-reload && systemctl --user start llama-gemma31
+# Left disabled (no auto-start) on purpose: start it by hand and watch the first load.
+[Unit]
+Description=llama-server Gemma-4-31B (UD-Q6_K_XL), SYCL on Arc Pro B70
+# One model fills the card: starting this unit stops the unit named here (and the reverse needs a
+# Conflicts= line in that unit). Add your other GPU units.
+Conflicts=vllm-qwen38.service
+After=vllm-qwen38.service
+
+[Service]
+Environment=LLAMA_DIR=%h/llama.cpp MODEL=%h/models/gemma-4-31B-it-UD-Q6_K_XL.gguf
+ExecStart=%h/gemma/run.sh
+# No restart: a crash loop on the same card can wedge the GPU, and a wedged Arc needs a reboot, not a retry.
+Restart=no
+# Stopping mid-inference needs time for the GPU to finish teardown; the default 90 s ended in SIGKILL once.
+TimeoutStopSec=180
+# Host-RAM guard: cap the unit (MemoryHigh / MemoryMax, MemorySwapMax=0), because a runaway prompt cache
+# once exhausted host RAM. Set both below your host's RAM and forbid swap:
+#   MemoryHigh=<a little below your RAM>
+#   MemoryMax=<a little higher, still below your RAM>
+#   MemorySwapMax=0
+
+[Install]
+WantedBy=default.target

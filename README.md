@@ -1,0 +1,105 @@
+# local-ai-cookbook
+
+[![docs check](https://github.com/treebird331/local-ai-cookbook/actions/workflows/docs.yml/badge.svg)](https://github.com/treebird331/local-ai-cookbook/actions/workflows/docs.yml)
+[![Text: CC BY 4.0](https://img.shields.io/badge/text-CC%20BY%204.0-lightgrey)](LICENSE)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE-CODE)
+
+Measured, reproducible recipes for running open models on my own hardware. Each recipe is a page you can follow from top to bottom with the same GPU:
+pinned versions, checksums, the exact commands, what I measured, and what I tried and rejected.
+
+## Hardware
+
+| Part | Value |
+|---|---|
+| CPU | Intel i7-12700F, no integrated GPU, headless |
+| RAM | 32 GB |
+| GPU | one PCIe slot, one card at a time, swapped by hand: Intel Arc Pro B70 32 GB or NVIDIA Quadro RTX 8000 48 GB. Each recipe says which card it was made on. |
+| OS | Ubuntu 26.04, Linux 7.0.0-43 (`xe` driver with the B70, NVIDIA driver 580.178.04 with the RTX 8000), Docker 29 |
+
+Details per card: [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) (usable VRAM 30.3 GiB, the spill-to-RAM hazard) and
+[hardware/quadro-rtx-8000.md](hardware/quadro-rtx-8000.md) (driver 580 and Secure Boot, the container toolkit, Turing limits, 47.27 GiB visible).
+
+## Index by card
+
+### Intel Arc Pro B70 32 GB ([card page](arc-pro-b70/README.md))
+
+| Model | Runtime | Headline result | Recipe |
+|---|---|---|---|
+| Qwen3.8-27B GPTQ-INT4 + MTP3 | vLLM XPU | 59.5 tok/s decode at 8K depth, 131K context | [recipe](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md) |
+| Gemma-4-31B UD-Q6_K_XL | llama.cpp SYCL | 15.47 tok/s decode, 40K context | [recipe](arc-pro-b70/gemma-4-31b-q6-llamacpp-sycl/README.md) |
+| Qwen-Image-2.1 | ComfyUI, INT8 | turbo 1024x1024 in 12-15 s | [recipe](arc-pro-b70/qwen-image-2.1/README.md) |
+| MiniMax-H3-Image | ComfyUI, INT8 | 4 MP in 36 s, 16 MP in 97 s | [recipe](arc-pro-b70/minimax-h3-image/README.md) |
+| MiniMax-H3 video | ComfyUI, INT8 | 5 s clip with sound at 864x480 in about 2.5 min | [recipe](arc-pro-b70/minimax-h3-video/README.md) |
+
+### NVIDIA Quadro RTX 8000 48 GB ([card page](quadro-rtx-8000/README.md))
+
+| Model | Runtime | Headline result | Recipe |
+|---|---|---|---|
+| Inkling-2-Mini UD-Q4_K_M + DSpark | llama.cpp (Unsloth fork), sm_75 | 72.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/inkling-2-mini-q4-llamacpp/README.md) |
+| Qwen3.8-27B UD-Q6_K_XL + MTP | llama.cpp, CUDA | 68.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md) |
+| Qwen-Image-2.1 | ComfyUI, bf16 in FP16, INT8 attention | turbo 2048x1152 in 21 s, full 2528x1696 in 211 s | [recipe](quadro-rtx-8000/qwen-image-2.1/README.md) |
+| MiniMax-H3-Image | ComfyUI, INT8 in FP32, two-step | 4 MP in 26-27 s after 17-20 s encode, 16 MP in 89-91 s | [recipe](quadro-rtx-8000/minimax-h3-image/README.md) |
+| MiniMax-H3 video | ComfyUI, INT8 attention, two-step | 5 s clip with sound at 864x480 in about 70 s, at 1344x768 in about 3 min | [recipe](quadro-rtx-8000/minimax-h3-video/README.md) |
+
+### Same model, both cards
+
+The numbers on the two pages are not directly comparable (different quantisation, runtime, flags and measurement dates); each page says what it measured.
+
+| Model | Quadro RTX 8000 | Arc Pro B70 |
+|---|---|---|
+| Qwen3.8-27B | [UD-Q6_K_XL + MTP, llama.cpp](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md) | [GPTQ-INT4 + MTP3, vLLM XPU](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md) |
+| Qwen-Image-2.1 | [bf16 in FP16, INT8 attention](quadro-rtx-8000/qwen-image-2.1/README.md) | [INT8](arc-pro-b70/qwen-image-2.1/README.md) |
+| MiniMax-H3-Image | [INT8 in FP32](quadro-rtx-8000/minimax-h3-image/README.md) | [INT8](arc-pro-b70/minimax-h3-image/README.md) |
+| MiniMax-H3 video | [INT8 + INT8 attention, Sol VAE](quadro-rtx-8000/minimax-h3-video/README.md) | [INT8](arc-pro-b70/minimax-h3-video/README.md) |
+
+Only on the B70: Gemma-4-31B. Only on the RTX 8000: Inkling-2-Mini.
+
+## How to read a recipe
+
+Every recipe has the same sections in the same order.
+
+| Section | What it holds |
+|---|---|
+| Title, summary, headline results | what it is and the one table to look at first |
+| At a glance | every setting with the reason for it |
+| Requirements | card, host, driver, disk, RAM, build time |
+| Model | source, pinned revision, file sizes and sha256 |
+| Step 0 to Step 3 | download (checksummed), build, run, use it (with a working example) |
+| Expected results | measured numbers with date and conditions; "not measured" where there is none |
+| Tried and rejected | what did not work and why |
+| Troubleshooting | the gotchas |
+| Sources and credits | upstream projects and anyone whose work I link |
+
+How numbers were measured: [METHODOLOGY.md](METHODOLOGY.md).
+
+## Licences
+
+Copyright (c) 2026 treebird331. To reuse the text, credit "treebird331, local-ai-cookbook" and link the licence.
+
+| What | Licence |
+|---|---|
+| Text in this repository | [CC BY 4.0](LICENSE) |
+| Scripts, Dockerfiles, example unit files | [MIT](LICENSE-CODE) |
+| ComfyUI custom nodes (`*/nodes/`), adapted from or patching ComfyUI | [GPL-3.0](LICENSE-GPL-3.0) |
+| Patches against an upstream project (`llamacpp-promptcache.patch`, `cuda-sm75.patch`) | that project's licence (MIT for both) |
+| Model weights | not included |
+
+Third-party patches, workflows and documents are linked and credited in each recipe, not copied.
+
+## How this was made
+
+I run these models on my own server; recipes and supporting files were written with AI coding agents (Claude Code) from my measurements and notes, then reviewed.
+
+## Disclaimer
+
+Results come from one machine at the dates given. Nothing here is warranted; you run it at your own risk, including the risk of a wedged GPU
+or a machine that runs out of memory. Servers in these recipes have no authentication and must stay on loopback.
+
+## Checks
+
+```bash
+python3 tools/check_docs.py
+```
+
+Checks that relative links resolve, that every recipe has the required sections,
+and that no absolute home paths, private network addresses or email addresses are present.

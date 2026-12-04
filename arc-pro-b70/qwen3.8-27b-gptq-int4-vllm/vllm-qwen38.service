@@ -1,0 +1,24 @@
+# Example systemd user unit. Install: cp to ~/.config/systemd/user/, adjust the paths, then
+#   systemctl --user daemon-reload && systemctl --user start vllm-qwen38
+[Unit]
+Description=vLLM Qwen3.8-27B XPU (GPTQ-INT4 + MTP3)
+# One model fills the card: starting this unit stops any other GPU unit that names it here.
+# Add Conflicts=/After= lines for your other GPU units (Gemma, image, video).
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+# %h = your home directory. run.sh does the docker run (see the recipe).
+Environment=MODEL_DIR=%h/qwen38/model PATCH_DIR=%h/qwen38/patches
+ExecStart=%h/qwen38/run.sh 131072
+# A foreground docker run does not die with the unit: stop and remove the container explicitly.
+ExecStop=-/usr/bin/docker stop --time 90 vllm-qwen38
+ExecStopPost=-/usr/bin/docker rm -f vllm-qwen38
+TimeoutStopSec=120
+# Bounded restart: unattended recovery, but stop after 3 failures in 5 minutes.
+# A wedged GPU never self-clears, so looping is pointless.
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=default.target
