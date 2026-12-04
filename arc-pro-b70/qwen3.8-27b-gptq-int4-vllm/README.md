@@ -1,6 +1,6 @@
 # Qwen3.8-27B GPTQ-INT4 + MTP3 on Intel Arc Pro B70 (vLLM XPU)
 
-> **Retired from my machine on 2026-12-04.** Kept as a reference: every pinned download was re-checked that day (the model files at their revisions with matching sha256, the image digest and the source tarball are still served).
+> **Retired from my machine on 2026-12-04.** Kept as a reference. That day the model files at their pinned revision, the five patch files at their pinned commit and the image digest were all still served with matching sha256. The card was not installed, so the recipe was not re-run.
 
 Qwen3.8-27B as a 4-bit GPTQ checkpoint with its multi-token-prediction (MTP) head kept in BF16, served by a pinned vLLM XPU
 container with MTP3 speculative decoding, fp8 KV cache and a 131,072-token context on one 32 GB card. Five patches from a
