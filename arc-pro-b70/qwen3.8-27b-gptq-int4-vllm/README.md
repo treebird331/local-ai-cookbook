@@ -1,8 +1,10 @@
 # Qwen3.8-27B GPTQ-INT4 + MTP3 on Intel Arc Pro B70 (vLLM XPU)
 
+> **Retired from my machine on 2026-12-04.** Kept as a reference: every pinned download was re-checked that day (the model files at their revisions with matching sha256, the image digest and the source tarball are still served).
+
 Qwen3.8-27B as a 4-bit GPTQ checkpoint with its multi-token-prediction (MTP) head kept in BF16, served by a pinned vLLM XPU
 container with MTP3 speculative decoding, fp8 KV cache and a 131,072-token context on one 32 GB card. Five patches from a
-third-party cookbook are applied at container start. This is the daily-driver LLM setup on the author's B70.
+third-party cookbook are applied at container start. This was the daily-driver LLM setup on the author's B70.
 
 Same model on the other card: [Qwen3.8-27B UD-Q6_K_XL + MTP on the Quadro RTX 8000](../../quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md) (a different quantisation and runtime; the numbers are not comparable).
 
@@ -35,7 +37,7 @@ Same model on the other card: [Qwen3.8-27B UD-Q6_K_XL + MTP on the Quadro RTX 80
 | Part | Value |
 |---|---|
 | Card | Intel Arc Pro B70 32 GB (Xe2), about 30.3 GiB usable; nothing else on the card while this runs |
-| Host | Ubuntu 26.04, Linux 7.0.0-43-generic (in-tree `xe` driver), Docker 29, 32 GB RAM (see [hardware/arc-pro-b70.md](../../hardware/arc-pro-b70.md)) |
+| Host | Ubuntu 26.04, Linux 7.0.0-43-generic (in-tree `xe` driver), Docker 29, 32 GB RAM (see [hardware/arc-pro-b70.md](../../hardware/arc-pro-b70.md); install steps: [Docker and `/dev/dri` passthrough](../../hardware/arc-pro-b70.md#docker-and-devdri-passthrough), [usable VRAM and the spill hazard](../../hardware/arc-pro-b70.md#usable-vram-and-the-spill-hazard)) |
 | GPU runtime | inside the container; nothing to install on the host |
 | Disk | about 19 GiB for the weights, pinned vLLM XPU image 4.65 GB download, about 13.8 GB unpacked (measured 2026-12-03; `docker image ls` shows 18.4 GB disk usage because the containerd store keeps both copies) |
 | Build time | none: the image is pulled, patches are applied at start |
@@ -113,11 +115,11 @@ MODEL_DIR=./model PATCH_DIR=./patches ./run.sh 131072
 - The container publishes the port on `127.0.0.1` only. The server has no authentication. Never publish it wider.
 - `--max-model-len` here and the client's context setting must be the same number.
 - The original setup also ran an OpenTelemetry middleware (`--middleware ... --otlp-traces-endpoint ...`) for tracing. It is optional and left out.
-- The original setup served two model names from one server (one per client profile). This recipe serves one name, `qwen3.8-27b`; thinking is a per-request setting (below).
+- The original setup served three model names from one server: one label per client profile (thinking and no-thinking) plus the generic `local`. This recipe serves one name, `qwen3.8-27b`; thinking is a per-request setting (below).
 
 ## Step 3: use it
 
-The server speaks the OpenAI chat-completions API at `http://127.0.0.1:8080/v1`.
+The server speaks the OpenAI chat-completions API at `http://127.0.0.1:8080/v1`. The served name here is `qwen3.8-27b`; my own setup served it under three names: a label for each of my agent's two profiles (thinking, no-thinking) and `local`.
 
 ```bash
 curl -s http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{
@@ -171,7 +173,7 @@ prefix cache on, kernel 7.0.0-43.
 | Over-limit prompt | HTTP 400 in 0.17 s |
 
 - Prefix hits trail the end of the prompt by 1,600-3,200 tokens (hits come in 1,600-token blocks), so every warm turn re-prefills that tail: about a 2 s floor.
-- Earlier campaign, 2026-08-19 (MTP4 plus the INT4 draft overlay, prefix cache off, upstream harness, 5 repetitions): 131K-token cold prompt decode 66.9 tok/s (min 59.1, max 72.7) with MTP acceptance 0.855; 512-token prompt, thinking on, 87.8 tok/s median. The current production setting is MTP3 with prefix cache on, so these are not directly comparable to the table above.
+- Earlier campaign, 2026-08-19 (MTP4 plus the INT4 draft overlay, prefix cache off, upstream harness, 5 repetitions): 131K-token cold prompt decode 66.9 tok/s (min 59.1, max 72.7) with MTP acceptance 0.855; 512-token prompt, thinking on, 87.8 tok/s median. The production setting was MTP3 with prefix cache on, so these are not directly comparable to the table above.
 - The gpubench "tokens per second" is measured at the client from streamed chunks; one chunk can hold several tokens under speculative decoding.
 
 Not measured: quality benchmarks beyond the 34-question gate, other quantisations on this stack, context above 131K.

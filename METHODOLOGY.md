@@ -52,6 +52,18 @@ It compared MTP depths and draft precision on a different configuration (prefix 
 The only decode figure (15.47 tok/s, thinking off) comes from an earlier benchmark harness of the author's (protocol `uniform-v1`, 2026-07-15) that is not the gpubench suite and is not published.
 VRAM figures come from load tests on 2026-06-19 (peak resident VRAM after load at the stated context). Everything else for that recipe is "not measured".
 
+## LLM serving metrics (RTX 8000 harness)
+
+Used for the two RTX 8000 LLM recipes. A client-side harness of the author's that is not published; every figure is timed from outside the server.
+Numbers from different harnesses are not comparable with each other.
+
+| Metric | Definition |
+|---|---|
+| Decode, geometric mean of four workloads | exp(mean(ln x)) of decode tok/s over code_rewrite, log_extract, tool_call and reasoning at production sampling (temperature 1.0), one stream, one repetition (the Inkling-2-Mini drafter grid used two; its page says so) |
+| Prefill at depth | prompt tokens / prompt time for a prompt of N tokens, cold unless the table says the cache was reused |
+| Decode at depth | decode tok/s after a prompt of N tokens; a page names which sweep (context sweep or KV-depth sweep), its `-c` and its decode length |
+| VRAM | peak MiB from `nvidia-smi` during the run; depends on context, KV type, speculation, `-ub` and vision |
+
 ## Reproducing
 
 Run your own client against the same server settings. Compare against these tables only on the same stack (pinned image, same flags).

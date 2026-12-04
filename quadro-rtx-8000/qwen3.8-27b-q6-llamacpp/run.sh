@@ -12,6 +12,7 @@ docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
 docker rm -f qwen38-q6 >/dev/null 2>&1 || true
 
 # Flag reasons are in the recipe's "At a glance" table. --host 0.0.0.0 is inside the container; the port is published on loopback only.
+# --alias: the model name your client sends; I set it to the label my agent routes by.
 exec docker run --rm --init --name qwen38-q6 --gpus all -p 127.0.0.1:8080:8080 \
   --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
   -v "$MODELS":/models:ro "$IMAGE" \

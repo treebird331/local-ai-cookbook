@@ -5,15 +5,15 @@ are in [../hardware/quadro-rtx-8000.md](../hardware/quadro-rtx-8000.md); how the
 
 | Model | Type | Runtime | Headline result | Recipe |
 |---|---|---|---|---|
-| Inkling-2-Mini UD-Q4_K_M + DSpark | LLM with vision, 262K context | llama.cpp, Unsloth fork, built for sm_75 | 72.4 tok/s decode (geometric mean of four workloads), 1,308 tok/s prefill at 32K (2026-11-26) | [inkling-2-mini-q4-llamacpp](inkling-2-mini-q4-llamacpp/README.md) |
-| Qwen3.8-27B UD-Q6_K_XL + MTP | LLM with vision, 262K context | llama.cpp, mainline CUDA image | 68.4 tok/s decode (geometric mean of four workloads), 590 tok/s prefill at 32K (2026-11-14) | [qwen3.8-27b-q6-llamacpp](qwen3.8-27b-q6-llamacpp/README.md) |
+| Inkling-2-Mini UD-Q4_K_M + DSpark | LLM with vision, 262K context | llama.cpp, Unsloth fork, built for sm_75 | 72.4 tok/s decode (geometric mean of four workloads), 1,308 tok/s prefill at 32K (2026-11-26) | [inkling-2-mini-q4-llamacpp](inkling-2-mini-q4-llamacpp/README.md), retired 2026-12-04 (reference) |
+| Qwen3.8-27B UD-Q6_K_XL + MTP | LLM with vision, 262K context | llama.cpp, mainline CUDA image | 68.4 tok/s decode (geometric mean of four workloads), 590 tok/s prefill at 32K (2026-11-14) | [qwen3.8-27b-q6-llamacpp](qwen3.8-27b-q6-llamacpp/README.md), retired 2026-12-04 (reference) |
 | Qwen-Image-2.1 | image generation and editing | ComfyUI, bf16 weights in FP16, INT8 attention | turbo 2048x1152 21 s, full 2528x1696 211 s (2026-11-15) | [qwen-image-2.1](qwen-image-2.1/README.md) |
 | MiniMax-H3-Image | image generation and editing | ComfyUI, INT8 weights in FP32, two-step | 4 MP 17-20 + 26-27 s, 16 MP 17-23 + 89-91 s (2026-11-15) | [minimax-h3-image](minimax-h3-image/README.md) |
 | MiniMax-H3 video | video with sound | ComfyUI, INT8 weights and INT8 attention, two-step | 864x480 5 s 11 + 59 s; 1344x768 5 s 10 + 177 s (2026-11-15) | [minimax-h3-video](minimax-h3-video/README.md) |
 
 ## Notes for all five
 
-- One model at a time: stop the running workload before starting another one. Inkling-2-Mini is the one I keep loaded; the others take the card for a job and give it back.
+- One model at a time: stop the running workload before starting another one. While it was in service, Inkling-2-Mini was the one I kept loaded; the others took the card for a job and gave it back.
 - Servers bind to `127.0.0.1` and have no authentication.
 - The images are built or pulled on the host with Docker; the CUDA runtime lives inside them. The three ComfyUI images share one pinned base, the llama.cpp CUDA server image
   `ghcr.io/ggml-org/llama.cpp@sha256:a8cf841e...` (the same one the Qwen3.8 recipe runs), so pulling it once covers four of the five recipes.

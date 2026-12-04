@@ -1,8 +1,10 @@
 # Qwen3.8-27B UD-Q6_K_XL + MTP on NVIDIA Quadro RTX 8000 (llama.cpp)
 
+> **Retired from my machine on 2026-12-04.** Kept as a reference: every pinned download was re-checked that day (the model files at their revisions with matching sha256, the image digest and the source tarball are still served).
+
 Qwen3.8-27B at the Unsloth dynamic Q6_K_XL quantisation (23.56 GiB), served by mainline `llama-server` (CUDA) with speculative decoding (n-gram plus a multi-token-prediction head),
 a vision projector, f16 KV cache and the model's full 262,144-token context on one 48 GB card. Decode went from 20.6 to 68.4 tok/s (geometric mean of four workloads) through speculation tuning.
-It was the daily-driver LLM on the author's RTX 8000 from 2026-11-14 to 2026-11-26 and is still selectable; [Inkling-2-Mini](../inkling-2-mini-q4-llamacpp/README.md) replaced it.
+It was the daily-driver LLM on the author's RTX 8000 from 2026-11-14 to 2026-11-26; [Inkling-2-Mini](../inkling-2-mini-q4-llamacpp/README.md) replaced it.
 
 Same model on the other card: [Qwen3.8-27B GPTQ-INT4 + MTP3 on the Arc Pro B70](../../arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md) (a different quantisation, runtime and context; the numbers are not comparable).
 
@@ -39,7 +41,7 @@ Same model on the other card: [Qwen3.8-27B GPTQ-INT4 + MTP3 on the Arc Pro B70](
 | Part | Value |
 |---|---|
 | Card | NVIDIA Quadro RTX 8000 48 GB (Turing, sm_75), 47.27 GiB visible; nothing else on the card |
-| Host | i7-12700F, 32 GB RAM, Ubuntu 26.04, Docker 29.1.3, NVIDIA driver 580.178.04, nvidia-container-toolkit 1.20.2 ([hardware/quadro-rtx-8000.md](../../hardware/quadro-rtx-8000.md)). Measured on this host; the kernel build used on 2026-11-14 was not recorded (7.0.0-43 today). |
+| Host | i7-12700F, 32 GB RAM, Ubuntu 26.04, Docker 29.1.3, NVIDIA driver 580.178.04, nvidia-container-toolkit 1.20.2 ([hardware/quadro-rtx-8000.md](../../hardware/quadro-rtx-8000.md)). Install steps: [driver 580 and Secure Boot](../../hardware/quadro-rtx-8000.md#driver-580-and-secure-boot), [container toolkit and Docker GPU access](../../hardware/quadro-rtx-8000.md#nvidia-container-toolkit-and-docker-gpu-access). Measured on this host; the kernel build used on 2026-11-14 was not recorded (7.0.0-43 today). |
 | GPU runtime | inside the image; the host needs only the driver and the container toolkit |
 | Disk | 25.7 GiB for the three files (25,299,061,664 + 1,369,590,656 + 927,607,488 bytes). The image is 2.62 GB download (content) size and about 4.43 GB unpacked (7.05 GB disk usage minus content, `docker image ls` on 2026-12-03; the containerd store keeps both). |
 | RAM | 32 GB; the 16 GiB host prompt cache needs about 10 GiB of RAM per 190K-token session (container RSS grew by 10.1 GiB for one such entry) |

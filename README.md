@@ -25,7 +25,7 @@ Details per card: [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) (usable VRA
 
 | Model | Runtime | Headline result | Recipe |
 |---|---|---|---|
-| Qwen3.8-27B GPTQ-INT4 + MTP3 | vLLM XPU | 59.5 tok/s decode at 8K depth, 131K context | [recipe](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md) |
+| Qwen3.8-27B GPTQ-INT4 + MTP3 | vLLM XPU | 59.5 tok/s decode at 8K depth, 131K context | [recipe](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md), retired 2026-12-04 (reference) |
 | Gemma-4-31B UD-Q6_K_XL | llama.cpp SYCL | 15.47 tok/s decode, 40K context | [recipe](arc-pro-b70/gemma-4-31b-q6-llamacpp-sycl/README.md) |
 | Qwen-Image-2.1 | ComfyUI, INT8 | turbo 1024x1024 in 12-15 s | [recipe](arc-pro-b70/qwen-image-2.1/README.md) |
 | MiniMax-H3-Image | ComfyUI, INT8 | 4 MP in 36 s, 16 MP in 97 s | [recipe](arc-pro-b70/minimax-h3-image/README.md) |
@@ -35,8 +35,8 @@ Details per card: [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) (usable VRA
 
 | Model | Runtime | Headline result | Recipe |
 |---|---|---|---|
-| Inkling-2-Mini UD-Q4_K_M + DSpark | llama.cpp (Unsloth fork), sm_75 | 72.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/inkling-2-mini-q4-llamacpp/README.md) |
-| Qwen3.8-27B UD-Q6_K_XL + MTP | llama.cpp, CUDA | 68.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md) |
+| Inkling-2-Mini UD-Q4_K_M + DSpark | llama.cpp (Unsloth fork), sm_75 | 72.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/inkling-2-mini-q4-llamacpp/README.md), retired 2026-12-04 (reference) |
+| Qwen3.8-27B UD-Q6_K_XL + MTP | llama.cpp, CUDA | 68.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md), retired 2026-12-04 (reference) |
 | Qwen-Image-2.1 | ComfyUI, bf16 in FP16, INT8 attention | turbo 2048x1152 in 21 s, full 2528x1696 in 211 s | [recipe](quadro-rtx-8000/qwen-image-2.1/README.md) |
 | MiniMax-H3-Image | ComfyUI, INT8 in FP32, two-step | 4 MP in 26-27 s after 17-20 s encode, 16 MP in 89-91 s | [recipe](quadro-rtx-8000/minimax-h3-image/README.md) |
 | MiniMax-H3 video | ComfyUI, INT8 attention, two-step | 5 s clip with sound at 864x480 in about 70 s, at 1344x768 in about 3 min | [recipe](quadro-rtx-8000/minimax-h3-video/README.md) |
@@ -47,12 +47,12 @@ The numbers on the two pages are not directly comparable (different quantisation
 
 | Model | Quadro RTX 8000 | Arc Pro B70 |
 |---|---|---|
-| Qwen3.8-27B | [UD-Q6_K_XL + MTP, llama.cpp](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md) | [GPTQ-INT4 + MTP3, vLLM XPU](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md) |
+| Qwen3.8-27B | [UD-Q6_K_XL + MTP, llama.cpp](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md), retired 2026-12-04 (reference) | [GPTQ-INT4 + MTP3, vLLM XPU](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md), retired 2026-12-04 (reference) |
 | Qwen-Image-2.1 | [bf16 in FP16, INT8 attention](quadro-rtx-8000/qwen-image-2.1/README.md) | [INT8](arc-pro-b70/qwen-image-2.1/README.md) |
 | MiniMax-H3-Image | [INT8 in FP32](quadro-rtx-8000/minimax-h3-image/README.md) | [INT8](arc-pro-b70/minimax-h3-image/README.md) |
 | MiniMax-H3 video | [INT8 + INT8 attention, Sol VAE](quadro-rtx-8000/minimax-h3-video/README.md) | [INT8](arc-pro-b70/minimax-h3-video/README.md) |
 
-Only on the B70: Gemma-4-31B. Only on the RTX 8000: Inkling-2-Mini.
+Only on the B70: Gemma-4-31B. Only on the RTX 8000: Inkling-2-Mini (retired 2026-12-04, reference).
 
 ## How to read a recipe
 

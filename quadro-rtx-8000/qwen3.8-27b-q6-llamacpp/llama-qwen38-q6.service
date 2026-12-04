@@ -4,7 +4,7 @@
 # This is a simplified example, not the unit I run: mine also checks which card is in the slot and sends an alert on failure.
 [Unit]
 Description=llama-server Qwen3.8-27B (UD-Q6_K_XL + MTP), CUDA on Quadro RTX 8000
-# One model fills the card: list your other GPU units here (starting this one stops them).
+# One model fills the card: list every other unit that uses the same GPU here (starting this one stops them).
 Conflicts=llama-inkling.service
 After=llama-inkling.service
 
@@ -15,5 +15,6 @@ ExecStart=%h/qwen38/run.sh
 ExecStop=-/usr/bin/docker stop --time 20 qwen38-q6
 ExecStopPost=-/usr/bin/docker rm -f qwen38-q6
 # 143 = the container stopped on purpose (SIGTERM), not a failure.
-SuccessExitStatus=137 143
+# 137 (SIGKILL) is what an out-of-memory kill looks like: it must count as a failure.
+SuccessExitStatus=143
 Restart=on-failure

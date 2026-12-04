@@ -1,8 +1,10 @@
 # Inkling-2-Mini UD-Q4_K_M + DSpark on NVIDIA Quadro RTX 8000 (llama.cpp, Unsloth fork)
 
+> **Retired from my machine on 2026-12-04.** Kept as a reference: every pinned download was re-checked that day (the model files at their revisions with matching sha256, the image digest and the source tarball are still served).
+
 Inkling-2-Mini (Thinking Machines Lab; 26.4B parameters, 3.4B active, a looped mixture-of-experts model that runs its middle layers three times per token) at the
 Unsloth dynamic Q4_K_M quantisation, served by `llama-server` from the Unsloth llama.cpp fork built for Turing (sm_75) only, with the DSpark speculative drafter, a vision
-projector and a 262,144-token context on one 48 GB card. It is the daily-driver LLM on the author's RTX 8000 since 2026-11-26.
+projector and a 262,144-token context on one 48 GB card. It was the daily-driver LLM on the author's RTX 8000 from 2026-11-26 to 2026-12-04.
 
 Inkling-2-Mini has no counterpart recipe on the Arc Pro B70. Qwen3.8-27B, the other LLM on this card: [qwen3.8-27b-q6-llamacpp](../qwen3.8-27b-q6-llamacpp/README.md).
 
@@ -10,7 +12,8 @@ Inkling-2-Mini has no counterpart recipe on the Arc Pro B70. Qwen3.8-27B, the ot
 |---|---|
 | Decode, geometric mean of four agent-style workloads, DSpark n=3, measured at `-ub 2048` (the recipe runs `-ub 4096`; decode not measured there) | 72.4 tok/s (52.5 without the drafter, 1.38x) |
 | Prefill at 4K / 32K / 128K / 255K prompt, `-ub 4096` | 1,391 / 1,308 / 952 / 703 tok/s |
-| Decode at 32K / 128K / 255K depth (no drafter) | 49.4 / 35.4 / 22.3 tok/s |
+| Decode at 32K / 128K / 255K depth (context sweep: `-c 262144`, `-ub 4096`, no drafter) | 49.4 / 35.4 / 22.3 tok/s |
+| Decode at 32K / 128K / 256K depth (KV-depth sweep: `-c 524288`, f16 KV, no drafter) | 48.7 / 33.2 / 21.8 tok/s |
 | Context | 262,144 tokens (the model supports up to 1M; not tested here) |
 | VRAM | 33,748 MiB used with this recipe's container running (one `nvidia-smi` reading, 2026-12-03); see Expected results for the controlled runs |
 
@@ -38,7 +41,7 @@ Inkling-2-Mini has no counterpart recipe on the Arc Pro B70. Qwen3.8-27B, the ot
 | Part | Value |
 |---|---|
 | Card | NVIDIA Quadro RTX 8000 48 GB (Turing, sm_75), 47.27 GiB visible; nothing else on the card |
-| Host | i7-12700F, 32 GB RAM, Ubuntu 26.04, Docker 29.1.3, NVIDIA driver 580.178.04, nvidia-container-toolkit 1.20.2 ([hardware/quadro-rtx-8000.md](../../hardware/quadro-rtx-8000.md)). The results below were measured on this host; the Linux kernel build used on 2026-11-26 was not recorded (7.0.0-43 today). |
+| Host | i7-12700F, 32 GB RAM, Ubuntu 26.04, Docker 29.1.3, NVIDIA driver 580.178.04, nvidia-container-toolkit 1.20.2 ([hardware/quadro-rtx-8000.md](../../hardware/quadro-rtx-8000.md)). Install steps: [driver 580 and Secure Boot](../../hardware/quadro-rtx-8000.md#driver-580-and-secure-boot), [container toolkit and Docker GPU access](../../hardware/quadro-rtx-8000.md#nvidia-container-toolkit-and-docker-gpu-access). The results below were measured on this host; the Linux kernel build used on 2026-11-26 was not recorded (7.0.0-43 today). |
 | GPU runtime | inside the image (CUDA 12.8.1); the host needs only the driver and the container toolkit |
 | Disk | 16.4 GiB for the three model files (17,652,171,328 bytes). The built image is 2.51 GB download (content) size and about 4.33 GB unpacked (6.84 GB disk usage minus content, `docker image ls` on 2026-12-03; the containerd store keeps both). The build cache and the base images it pulls (CUDA devel, Node 24) are not measured. |
 | RAM | 32 GB; the 8 GiB host prompt cache (`--cache-ram`) lives in host RAM |
@@ -146,7 +149,8 @@ that is not published ([METHODOLOGY.md](../../METHODOLOGY.md) describes the othe
 | Decode, n-gram plus DSpark n=3 | 68.62 tok/s | below DSpark alone |
 | Prefill at 4K / 32K / 128K / 240K / 255K, `-ub 4096` | 1,391 / 1,308 / 952 / 727 / 703 tok/s | one request per depth, cold |
 | Prefill, same, `-ub 2048` | 1,240 / 1,196 / 888 / 687 / 666 tok/s | |
-| Decode at 4K / 32K / 128K / 240K / 255K depth, no drafter, `-ub 4096` | 53.8 / 49.4 / 35.4 / 23.2 / 22.3 tok/s | |
+| Decode at 4K / 32K / 128K / 240K / 255K depth, no drafter, `-ub 4096` | 53.8 / 49.4 / 35.4 / 23.2 / 22.3 tok/s | context sweep, `-c 262144`, 256 decode tokens |
+| Decode at 4K / 32K / 128K / 256K depth, no drafter, f16 KV, `-c 524288` | 54.7 / 48.7 / 33.2 / 21.8 tok/s | KV-depth sweep, 256 decode tokens; the prompt is partly served from the prompt cache, so its prefill figures are not comparable with the context sweep |
 | Decode at 500K depth, no drafter, `-c 524288` | 11.9 tok/s | f16 KV; the same run with q8_0 KV: 12.5 |
 | VRAM, no drafter, `-ub 2048`, `-c 262144` | 26,940 to 26,956 MiB (peak so far, read across the sweep) | context sweep to 255K prompt |
 | VRAM, no drafter, `-ub 4096` | 29,252 MiB peak | |
