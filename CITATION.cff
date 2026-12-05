@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use these recipes or results, please cite them as below."
+type: software
+title: "local-ai-cookbook: measured, reproducible recipes for running open models on local GPUs"
+authors:
+  - alias: treebird331
+version: "2026.12"
+date-released: "2026-12-05"
+repository-code: "https://github.com/treebird331/local-ai-cookbook"
+url: "https://github.com/treebird331/local-ai-cookbook"
+license:
+  - CC-BY-4.0
+  - MIT
+abstract: >-
+  Recipes for serving open LLM, image and video models on an NVIDIA Quadro RTX 8000
+  and an Intel Arc Pro B70, with pinned versions, exact commands, dated measurements
+  and a cross-model comparison.
+keywords:
+  - local LLM
+  - llama.cpp
+  - vLLM
+  - speculative decoding
+  - quantization
+  - benchmarks

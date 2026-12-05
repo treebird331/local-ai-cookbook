@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TEXT_SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".service", ".json", ".txt", ".patch", ""}
+TEXT_SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".service", ".json", ".txt", ".patch", ".cff", ""}
 SKIP_DIRS = {".git", "models", "model", "output", "input", "state", "patches", "__pycache__"}
 # LICENSE files are third-party legal text (CC BY 4.0): exempt from the privacy scan only.
 PRIVACY_EXEMPT = {"LICENSE"}

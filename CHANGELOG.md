@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- README: Highlights with the headline results and a chart (`assets/social-preview.png`); a Credit and citation section; `CITATION.cff` (release v2026.12).
 - Quadro RTX 8000 recipe: Qwen4-35B-A3B UD-Q5_K_XL on llama.cpp with n-gram + MTP speculation, now the current RTX 8000 model (142 tok/s decode, 304K context), with its full evaluation page (`EVALUATION.md`). Listed in the root README and the card page; `tools/check_docs.py` now expects it. The two retired RTX 8000 recipes point to it.
 - `comparisons/local-llm-comparison.md`: every local model I ran, compared on the same metrics, linked from the root README.
 - `METHODOLOGY.md`: definitions for Hermes log bench, agent-bench, KLD / top-1 and max context; decode at depth states the Qwen4 decode length.

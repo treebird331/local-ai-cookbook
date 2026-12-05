@@ -7,6 +7,15 @@
 Measured, reproducible recipes for running open models on my own hardware. Each recipe is a page you can follow from top to bottom with the same GPU:
 pinned versions, checksums, the exact commands, what I measured, and what I tried and rejected.
 
+## Highlights
+
+![Qwen4-35B-A3B decode on a Quadro RTX 8000: 78 tok/s without speculation, 142 with n-gram + MTP](assets/social-preview.png)
+
+- **142 tok/s decode on a 2018 GPU.** Qwen4-35B-A3B on a Quadro RTX 8000, 1.82x the 78 tok/s without speculation (n-gram + MTP, geometric mean of four workloads), with a 304K-token context window checked for recall and image understanding at 302,882 tokens. [Recipe](quadro-rtx-8000/qwen4-35b-a3b-q5-llamacpp/README.md)
+- **3.3x from speculation tuning.** Qwen3.8-27B on the same card went from 20.6 to 68.4 tok/s decode with the full 262,144-token context. [Recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md)
+- **Intel Arc Pro B70 with vLLM on XPU.** Qwen3.8-27B GPTQ-INT4 at 61.7 tok/s decode (1K depth) with a 131,072-token context. [Recipe](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md)
+- **Every model compared on the same metrics**: [comparisons/local-llm-comparison.md](comparisons/local-llm-comparison.md), measured as described in [METHODOLOGY.md](METHODOLOGY.md).
+
 ## Hardware
 
 | Part | Value |
@@ -86,6 +95,11 @@ Copyright (c) 2026 treebird331. To reuse the text, credit "treebird331, local-ai
 | Model weights | not included |
 
 Third-party patches, workflows and documents are linked and credited in each recipe, not copied.
+
+## Credit and citation
+
+Made by [treebird331](https://github.com/treebird331). If you use these recipes or numbers in a post, paper or project, please credit "treebird331, local-ai-cookbook" with a link to this repository.
+GitHub's **Cite this repository** button (from [CITATION.cff](CITATION.cff)) gives APA and BibTeX. Questions and your own results on the same hardware are welcome in Discussions.
 
 ## How this was made
 
