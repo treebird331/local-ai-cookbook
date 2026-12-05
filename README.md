@@ -35,6 +35,7 @@ Details per card: [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) (usable VRA
 
 | Model | Runtime | Headline result | Recipe |
 |---|---|---|---|
+| Qwen4-35B-A3B UD-Q5_K_XL + n-gram + MTP | llama.cpp, CUDA (sm_75 build) | 142 tok/s decode (1.82x with n-gram + MTP speculation), 304K context | [recipe](quadro-rtx-8000/qwen4-35b-a3b-q5-llamacpp/README.md), current model |
 | Inkling-2-Mini UD-Q4_K_M + DSpark | llama.cpp (Unsloth fork), sm_75 | 72.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/inkling-2-mini-q4-llamacpp/README.md), retired 2026-12-04 (reference) |
 | Qwen3.8-27B UD-Q6_K_XL + MTP | llama.cpp, CUDA | 68.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md), retired 2026-12-04 (reference) |
 | Qwen-Image-2.1 | ComfyUI, bf16 in FP16, INT8 attention | turbo 2048x1152 in 21 s, full 2528x1696 in 211 s | [recipe](quadro-rtx-8000/qwen-image-2.1/README.md) |
@@ -52,7 +53,7 @@ The numbers on the two pages are not directly comparable (different quantisation
 | MiniMax-H3-Image | [INT8 in FP32](quadro-rtx-8000/minimax-h3-image/README.md) | [INT8](arc-pro-b70/minimax-h3-image/README.md) |
 | MiniMax-H3 video | [INT8 + INT8 attention, Sol VAE](quadro-rtx-8000/minimax-h3-video/README.md) | [INT8](arc-pro-b70/minimax-h3-video/README.md) |
 
-Only on the B70: Gemma-4-31B. Only on the RTX 8000: Inkling-2-Mini (retired 2026-12-04, reference).
+Only on the B70: Gemma-4-31B. Only on the RTX 8000: Qwen4-35B-A3B and Inkling-2-Mini (retired 2026-12-04, reference).
 
 ## How to read a recipe
 
@@ -70,7 +71,7 @@ Every recipe has the same sections in the same order.
 | Troubleshooting | the gotchas |
 | Sources and credits | upstream projects and anyone whose work I link |
 
-How numbers were measured: [METHODOLOGY.md](METHODOLOGY.md).
+How numbers were measured: [METHODOLOGY.md](METHODOLOGY.md). Every local model I ran compared on the same metrics: [comparisons/local-llm-comparison.md](comparisons/local-llm-comparison.md).
 
 ## Licences
 

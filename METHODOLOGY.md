@@ -54,15 +54,19 @@ VRAM figures come from load tests on 2026-06-19 (peak resident VRAM after load a
 
 ## LLM serving metrics (RTX 8000 harness)
 
-Used for the two RTX 8000 LLM recipes. A client-side harness of the author's that is not published; every figure is timed from outside the server.
-Numbers from different harnesses are not comparable with each other.
+Used for the RTX 8000 LLM recipes and [the comparison](comparisons/local-llm-comparison.md). A client-side harness of the author's that is not published; every figure is timed from outside the server.
+Numbers from different harnesses are not comparable with each other: the comparison page lists what each one cannot be compared with.
 
 | Metric | Definition |
 |---|---|
 | Decode, geometric mean of four workloads | exp(mean(ln x)) of decode tok/s over code_rewrite, log_extract, tool_call and reasoning at production sampling (temperature 1.0), one stream, one repetition (the Inkling-2-Mini drafter grid used two; its page says so) |
 | Prefill at depth | prompt tokens / prompt time for a prompt of N tokens, cold unless the table says the cache was reused |
-| Decode at depth | decode tok/s after a prompt of N tokens; a page names which sweep (context sweep or KV-depth sweep), its `-c` and its decode length |
+| Decode at depth | decode tok/s after a prompt of N tokens; a page names which sweep (context sweep or KV-depth sweep), its `-c` and its decode length. The Qwen4 recipe decodes 2,048 tokens per depth with thinking off; older rows used fewer (256 or 64 tokens), which under-reads speculation and is noisier |
+| Hermes log bench | one real agent task over logs: wall time to completion in seconds plus a 0-100 score; the reasoning effort is stated per row, and rows at different efforts are not comparable |
+| agent-bench | `agent-main`, 33 tasks, and `agent-hard`, 14 tasks, run through an agent framework pinned to a snapshot; pass count and mean seconds per task, thinking at the server default |
+| KLD / top-1 | `llama-perplexity --kl-divergence` against a reference quant, 40 chunks of 512 tokens of wikitext-2 and of agent logs (one log fixture repeated to fill the chunks); comparable only against the same reference and corpus |
 | VRAM | peak MiB from `nvidia-smi` during the run; depends on context, KV type, speculation, `-ub` and vision |
+| Max context | the largest `-c` whose server loads AND answers a first request (a server that starts but closes the connection on the first request does not count) |
 
 ## Reproducing
 

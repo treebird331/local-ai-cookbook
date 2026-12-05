@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-05
+
+- Quadro RTX 8000 recipe: Qwen4-35B-A3B UD-Q5_K_XL on llama.cpp with n-gram + MTP speculation, now the current RTX 8000 model (142 tok/s decode, 304K context), with its full evaluation page (`EVALUATION.md`). Listed in the root README and the card page; `tools/check_docs.py` now expects it. The two retired RTX 8000 recipes point to it.
+- `comparisons/local-llm-comparison.md`: every local model I ran, compared on the same metrics, linked from the root README.
+- `METHODOLOGY.md`: definitions for Hermes log bench, agent-bench, KLD / top-1 and max context; decode at depth states the Qwen4 decode length.
+- `hardware/quadro-rtx-8000.md`: a note that the Qwen4 recipe was measured with driver 580.196.07.
+
 ## 2026-12-04
 
 - Retired from the author's machine, kept as references: Inkling-2-Mini UD-Q4_K_M + DSpark (RTX 8000), Qwen3.8-27B UD-Q6_K_XL + MTP (RTX 8000), Qwen3.8-27B GPTQ-INT4 + MTP3 on vLLM XPU (Arc Pro B70). Each recipe page opens with a retirement note; the root README and both card pages mark the three rows. All pinned downloads were re-checked that day, and both RTX 8000 recipes were re-run end to end from these pages (73.4 and 62.5 tokens/s decode, every output check passing).

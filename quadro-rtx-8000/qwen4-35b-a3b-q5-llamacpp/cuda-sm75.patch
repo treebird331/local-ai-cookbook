@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# A diff against .devops/cuda.Dockerfile of ggml-org/llama.cpp release b12973 (MIT, copyright The ggml authors),
+# so it carries the upstream licence. Adds a BUILD_JOBS build argument and a "tools" target (perplexity/KLD, llama-bench; not needed to serve).
+# Apply with: patch cuda.Dockerfile < cuda-sm75.patch
+--- a/.devops/cuda.Dockerfile
++++ b/.devops/cuda.Dockerfile
+@@ -38,6 +38,8 @@
+ ARG GCC_VERSION
+ # CUDA architecture to build for (defaults to all supported archs)
+ ARG CUDA_DOCKER_ARCH=default
++# Parallel compile jobs: nvcc uses 1-3 GB each; -j$(nproc) can OOM a 30 GB host that also serves the model.
++ARG BUILD_JOBS=4
+ 
+ RUN apt-get update && \
+     apt-get install -y gcc-${GCC_VERSION} g++-${GCC_VERSION} build-essential cmake python3 python3-pip git libssl-dev libgomp1
+@@ -54,7 +56,7 @@
+     export CMAKE_ARGS="-DCMAKE_CUDA_ARCHITECTURES=${CUDA_DOCKER_ARCH}"; \
+     fi && \
+     cmake -B build -DGGML_NATIVE=OFF -DGGML_CUDA=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DLLAMA_BUILD_TESTS=OFF ${CMAKE_ARGS} -DCMAKE_EXE_LINKER_FLAGS=-Wl,--allow-shlib-undefined . && \
+-    cmake --build build --config Release -j$(nproc)
++    cmake --build build --config Release -j${BUILD_JOBS}
+ 
+ RUN mkdir -p /app/lib && \
+     find build -name "*.so*" -exec cp -P {} /app/lib \;
+@@ -143,3 +145,12 @@
+ HEALTHCHECK CMD [ "curl", "-f", "http://localhost:8080/health" ]
+ 
+ ENTRYPOINT [ "/app/llama-server" ]
++
++### Tools: perplexity/KLD and llama-bench for quant A/Bs
++FROM base AS tools
++
++COPY --from=build /app/full/llama-perplexity /app/full/llama-bench /app/full/llama-server /app/
++
++WORKDIR /app
++
++ENTRYPOINT [ "/app/llama-perplexity" ]

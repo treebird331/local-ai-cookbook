@@ -1,6 +1,6 @@
 # Inkling-2-Mini UD-Q4_K_M + DSpark on NVIDIA Quadro RTX 8000 (llama.cpp, Unsloth fork)
 
-> **Retired from my machine on 2026-12-04.** Kept as a reference. Before deleting it I re-ran this recipe end to end: `fetch-models.sh` verified every file, `build-image.sh` rebuilt the image from the pinned source tarball without cache (same `--version` as the image I ran), and `run.sh` served it at 73.4 tokens/s decode (geometric mean of four workloads, one repetition; the recipe's figure is 72.4) with every output check passing.
+> **Retired from my machine on 2026-12-04.** Kept as a reference. Before deleting it I re-ran this recipe end to end: `fetch-models.sh` verified every file, `build-image.sh` rebuilt the image from the pinned source tarball without cache (same `--version` as the image I ran), and `run.sh` served it at 73.4 tokens/s decode (geometric mean of four workloads, one repetition; the recipe's figure is 72.4) with every output check passing. Replaced on this machine by [Qwen4-35B-A3B](../qwen4-35b-a3b-q5-llamacpp/README.md).
 
 Inkling-2-Mini (Thinking Machines Lab; 26.4B parameters, 3.4B active, a looped mixture-of-experts model that runs its middle layers three times per token) at the
 Unsloth dynamic Q4_K_M quantisation, served by `llama-server` from the Unsloth llama.cpp fork built for Turing (sm_75) only, with the DSpark speculative drafter, a vision

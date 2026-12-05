@@ -1,6 +1,6 @@
 # Qwen3.8-27B UD-Q6_K_XL + MTP on NVIDIA Quadro RTX 8000 (llama.cpp)
 
-> **Retired from my machine on 2026-12-04.** Kept as a reference. Before deleting it I re-ran this recipe end to end: `fetch-models.sh` verified every file, the pinned image digest pulled, and `run.sh` served it at 62.5 tokens/s decode (geometric mean of four workloads, one repetition; the recipe's figure is 68.4) with every output check passing.
+> **Retired from my machine on 2026-12-04.** Kept as a reference. Before deleting it I re-ran this recipe end to end: `fetch-models.sh` verified every file, the pinned image digest pulled, and `run.sh` served it at 62.5 tokens/s decode (geometric mean of four workloads, one repetition; the recipe's figure is 68.4) with every output check passing. Replaced on this machine by [Qwen4-35B-A3B](../qwen4-35b-a3b-q5-llamacpp/README.md).
 
 Qwen3.8-27B at the Unsloth dynamic Q6_K_XL quantisation (23.56 GiB), served by mainline `llama-server` (CUDA) with speculative decoding (n-gram plus a multi-token-prediction head),
 a vision projector, f16 KV cache and the model's full 262,144-token context on one 48 GB card. Decode went from 20.6 to 68.4 tok/s (geometric mean of four workloads) through speculation tuning.

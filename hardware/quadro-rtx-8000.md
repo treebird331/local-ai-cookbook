@@ -38,7 +38,7 @@ sudo apt-get install -y "linux-modules-nvidia-580-$(uname -r)" linux-modules-nvi
 dpkg -l | grep '^ii  nvidia-dkms' && echo "a DKMS package is installed: with Secure Boot it will not load, remove it"
 ```
 
-Installed on the measuring host (read 2026-12-03): `nvidia-driver-580` and `nvidia-utils-580` 580.178.04, `linux-modules-nvidia-580-7.0.0-43-generic` and `-7.0.0-44-generic`. Reboot, then check:
+Installed on the measuring host (read 2026-12-03): `nvidia-driver-580` and `nvidia-utils-580` 580.178.04, `linux-modules-nvidia-580-7.0.0-43-generic` and `-7.0.0-44-generic`. The Qwen4 recipe was measured with driver 580.196.07 (2026-12-04). Reboot, then check:
 
 ```bash
 nvidia-smi --query-gpu=name,driver_version,memory.total,power.limit --format=csv     # Quadro RTX 8000, 580.x, 49152 MiB, 260 W
