@@ -14,7 +14,7 @@ pinned versions, checksums, the exact commands, what I measured, and what I trie
 - **142 tok/s decode on a 2018 GPU.** Qwen4-35B-A3B on a Quadro RTX 8000, 1.82x the 78 tok/s without speculation (n-gram + MTP, geometric mean of four workloads), with a 304K-token context window checked for recall and image understanding at 302,882 tokens. [Recipe](quadro-rtx-8000/qwen4-35b-a3b-q5-llamacpp/README.md)
 - **3.3x from speculation tuning.** Qwen3.8-27B on the same card went from 20.6 to 68.4 tok/s decode with the full 262,144-token context. [Recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md)
 - **Intel Arc Pro B70 with vLLM on XPU.** Qwen3.8-27B GPTQ-INT4 at 61.7 tok/s decode (1K depth) with a 131,072-token context. [Recipe](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md)
-- **Every model compared on the same metrics**: [comparisons/local-llm-comparison.md](comparisons/local-llm-comparison.md), measured as described in [METHODOLOGY.md](METHODOLOGY.md).
+- **Every model compared on the same metrics**: [comparisons/local-llm-comparison.md](comparisons/local-llm-comparison.md), measured as described in [METHODOLOGY.md](METHODOLOGY.md). The same tables as CSV: [treebird331/local-llm-benchmarks](https://huggingface.co/datasets/treebird331/local-llm-benchmarks) on Hugging Face.
 
 ## Hardware
 
