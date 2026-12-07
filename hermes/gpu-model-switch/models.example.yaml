@@ -1,0 +1,18 @@
+# Model registry for /gpu and `llm` (example). Copy to ~/.config/gpu-switch/models.yaml (or set LLM_MODELS_YAML).
+# One entry per model the GPU can serve. Each model has a systemd --user unit that runs its server on
+# localhost:8080; only one runs at a time (give the units mutual Conflicts=).
+# `label` must equal the model's key under custom_providers[].models in Hermes' config.yaml. The text before
+# " (" (lower-cased) is the model's /gpu role, so labels must be unique on that prefix: check with
+# `llm_models.py check-config ~/.hermes/config.yaml`.
+default: general            # what `/gpu local` and `llm local` load
+models:
+  general:
+    label: "General (Example 35B-A3B Q5, llama.cpp)"
+    unit: llama-general
+    context: 262144
+    summary: "everyday model, 262K context"
+  coder:
+    label: "Coder (Example 30B Q6, llama.cpp)"
+    unit: llama-coder
+    context: 131072
+    summary: "coding model, 131K context"

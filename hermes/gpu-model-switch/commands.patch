@@ -1,0 +1,34 @@
+diff -ruN a/gateway/run.py b/gateway/run.py
+--- a/gateway/run.py
++++ b/gateway/run.py
+@@ -2029,6 +2029,7 @@
+ from gateway.authz_mixin import GatewayAuthorizationMixin
+ from gateway.kanban_watchers import GatewayKanbanWatchersMixin
+ from gateway.slash_commands import GatewaySlashCommandsMixin
++from gateway.local_gpu_command import LocalGpuCommandMixin  # /gpu (local add-on)
+ from gateway.run_voice import GatewayVoiceMixin
+ from gateway.run_adapters import GatewayAdapterLifecycleMixin
+ from gateway.run_topics import GatewayTopicThreadsMixin
+@@ -3159,6 +3160,7 @@
+ 
+ 
+ class GatewayRunner(
++    LocalGpuCommandMixin,  # /gpu (local add-on); first so its idle-handler table extends upstream's
+     GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
+     GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
+     GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
+diff -ruN a/hermes_cli/commands.py b/hermes_cli/commands.py
+--- a/hermes_cli/commands.py
++++ b/hermes_cli/commands.py
+@@ -185,6 +185,11 @@
+                args_hint="[model|reset] [--provider name] [--reasoning level] [--global|--session] [--refresh] | --runtime [auto|codex_app_server]",
+                folded_hints=(("model-runtime", "--runtime [auto|codex_app_server]"),),
+                busy_policy="reject", busy_handler="model", desktop="hidden"),
++    # /gpu (local add-on): handler in gateway/local_gpu_command.py
++    CommandDef("gpu", "Swap the local GPU model and re-route the session (local = the registry default)",
++               "Configuration", gateway_only=True,
++               args_hint="{local|<role>|status}",
++               subcommands=("local", "status")),
+     CommandDef("personality", "Set a predefined personality", "Configuration",
+                args_hint="[name]", argument_mode="options"),
+     CommandDef("statusbar", "Toggle the context/model status bar", "Configuration",

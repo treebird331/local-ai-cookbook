@@ -64,6 +64,12 @@ The numbers on the two pages are not directly comparable (different quantisation
 
 Only on the B70: Gemma-4-31B. Only on the RTX 8000: Qwen4-35B-A3B and Inkling-2-Mini (retired 2026-12-04, reference).
 
+## Hermes add-ons
+
+| Add-on | What it does | Page |
+|---|---|---|
+| `/gpu` | Swaps the local model from a [Hermes Agent](https://github.com/NousResearch/hermes-agent) chat and re-routes the sessions to it | [page](hermes/gpu-model-switch/README.md), retired 2026-12-06 (reference) |
+
 ## How to read a recipe
 
 Every recipe has the same sections in the same order.

@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# llm: swap which model the GPU serves on localhost:8080 (one systemd --user unit at a time).
+#
+#   llm local    the registry default (models.yaml `default:`)
+#   llm <id>     any model in the registry (`llm_models.py ids`)
+#   llm off      stop every model unit (free the GPU)
+#   llm status   active unit, loaded model, health
+#   llm roles [--json]   /gpu roles (read-only; the Hermes gateway mixin calls it)
+#
+# Hermes' /gpu runs `llm <role>` with LLM_VIA_GPU=1. Everything model-specific comes from the registry
+# through llm_models.py, so adding a model needs no edit here. Give the units mutual Conflicts= so a raw
+# `systemctl --user start` of one of them is safe too; this script adds waiting, health polling and messages.
+set -u
+
+REG="${LLM_MODELS_BIN:-$HOME/.local/bin/llm_models.py}"
+PORT=8080
+HEALTH="http://localhost:${PORT}/health"
+MODELS="http://localhost:${PORT}/v1/models"
+LOAD_TIMEOUT="${LLM_LOAD_TIMEOUT:-300}"   # seconds; a cold start of a large model
+
+reg() { "$REG" "$@"; }
+mapfile -t ALL_UNITS < <(reg units 2>/dev/null)
+if [ "${#ALL_UNITS[@]}" -eq 0 ]; then
+    echo "llm: the model registry is unreadable ($REG units printed nothing)" >&2
+    exit 2
+fi
+
+sc() { systemctl --user "$@"; }
+unit_active() { sc is-active --quiet "$1"; }
+
+# Self-eviction guard. Hermes thinks with the model on :8080, so a swap started from inside Hermes (its
+# terminal tool) kills its own backend mid-turn: the next call hits a dead port or the wrong model. Refuse
+# when the caller is inside the Hermes gateway process tree.
+# Bypass: LLM_VIA_GPU=1 (the deliberate /gpu path: the gateway mixin sets it; the agent's shell does not)
+#         LLM_FORCE=1   (manual use over SSH)
+called_from_hermes() {
+    local pid=$PPID
+    for _ in $(seq 1 12); do
+        [ "${pid:-0}" -le 1 ] && return 1
+        local cmd; cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)
+        case "$cmd" in
+            *hermes*gateway*|*"gateway run"*|*hermes_cli.main*) return 0;;
+        esac
+        pid=$(awk '/^PPid:/{print $2}' "/proc/$pid/status" 2>/dev/null)
+    done
+    return 1
+}
+
+guard_self_eviction() {
+    [ "${LLM_VIA_GPU:-0}" = 1 ] && return 0
+    [ "${LLM_FORCE:-0}" = 1 ] && return 0
+    called_from_hermes || return 0
+    echo "REFUSED: 'llm $1' from inside Hermes would stop the model Hermes is using (:${PORT})." >&2
+    echo "Ask the user to run /gpu $1 in chat instead. Manual override: LLM_FORCE=1 llm $1" >&2
+    exit 3
+}
+
+server_model() {
+    # "<model id>  (ctx <n_ctx>)" when the server answers, else nothing
+    curl -sf -m 2 "$MODELS" 2>/dev/null | python3 -c "
+import json, sys
+try:
+    d = json.load(sys.stdin)['data'][0]
+    ctx = (d.get('meta') or {}).get('n_ctx', d.get('max_model_len'))
+    print(d['id'] + (f'  (ctx {ctx})' if ctx is not None else ''))
+except Exception:
+    pass" 2>/dev/null
+}
+
+wait_port_free() {
+    for _ in $(seq 1 60); do
+        ss -tln 2>/dev/null | grep -q ":${PORT} " || return 0
+        sleep 1
+    done
+    return 1
+}
+
+stop_unit() {
+    if unit_active "$1"; then
+        echo -n "Stopping $1... "
+        sc stop "$1"
+        wait_port_free && echo "done (port ${PORT} free)" || echo "WARNING: port ${PORT} still bound after 60s"
+    fi
+}
+
+start_unit() {
+    local unit=$1 t=0
+    echo "Starting ${unit}..."
+    sc start "$unit" || { echo "systemctl start failed"; return 1; }
+    echo -n "Loading model (up to ${LOAD_TIMEOUT}s) "
+    while [ "$t" -lt "$LOAD_TIMEOUT" ]; do
+        if curl -sf -m 2 "$HEALTH" >/dev/null 2>&1; then
+            echo; echo "Model loaded: $(server_model)"; echo "Health: OK on :${PORT}"
+            return 0
+        fi
+        if ! unit_active "$unit"; then
+            echo; echo "FAILED: ${unit} exited during load. Check: journalctl --user -u ${unit} -n 50"
+            return 1
+        fi
+        sleep 3; t=$((t+3)); echo -n "."
+    done
+    echo; echo "FAILED: no /health answer after ${LOAD_TIMEOUT}s; ${unit} is still running (systemctl --user stop ${unit})"
+    return 1
+}
+
+status() {
+    local u active="" id
+    for u in "${ALL_UNITS[@]}"; do unit_active "$u" && active=$u; done
+    if [ -n "$active" ]; then
+        id=$(reg byunit "$active")
+        echo "ACTIVE: ${id:-$active} (${active}, context $(reg get "$id" context 2>/dev/null))$([ "$id" = "$(reg default)" ] && echo ", the default")"
+    else
+        echo "ACTIVE: none (GPU free)"
+    fi
+    for u in "${ALL_UNITS[@]}"; do echo "  ${u}: $(sc is-active "$u" 2>/dev/null)"; done
+    local m; m=$(server_model)
+    if [ -n "$m" ]; then echo "  Serving: ${m}"
+    elif [ -n "$active" ]; then echo "  Serving: (unit up but :${PORT} not answering; still loading?)"
+    fi
+}
+
+model_target() {
+    local id=$1 unit u
+    unit=$(reg get "$id" unit) || exit 2
+    guard_self_eviction "$id"
+    if unit_active "$unit"; then echo "$id already active."; status; exit 0; fi
+    for u in "${ALL_UNITS[@]}"; do [ "$u" = "$unit" ] || stop_unit "$u"; done
+    start_unit "$unit" || exit 1
+    echo "$id active on :${PORT}: $(reg get "$id" summary 2>/dev/null) (context $(reg get "$id" context 2>/dev/null))."
+}
+
+case "${1:-}" in
+    local)  exec "$0" "$(reg default)" ;;
+    off)    guard_self_eviction off
+            for u in "${ALL_UNITS[@]}"; do stop_unit "$u"; done
+            echo "All model units stopped; GPU free." ;;
+    status|"") status ;;
+    roles)  exec "$REG" roles "${@:2}" ;;
+    *)      if reg get "$1" unit >/dev/null 2>&1; then
+                model_target "$1"
+            else
+                echo "usage: llm {local|$(reg ids | tr '\n' '|')off|status|roles [--json]}" >&2
+                exit 2
+            fi ;;
+esac

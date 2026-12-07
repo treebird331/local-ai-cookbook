@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06
+
+- New section, Hermes add-ons: `hermes/gpu-model-switch/`, the `/gpu` gateway command that swapped the local model from a chat and re-routed every session on it. Retired on the author's machine the same day (one model now runs all the time) and kept as a reference: the gateway mixin, the two-hook patch for Hermes Agent v0.23.6, the `llm` swap script and a small model registry, without the machine-specific card detection.
+
 ## 2026-12-05
 
 - The comparison tables are published as CSV on Hugging Face: treebird331/local-llm-benchmarks (CC BY 4.0), linked from the README Highlights.
