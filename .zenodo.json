@@ -1,0 +1,8 @@
+{
+  "title": "local-ai-cookbook: measured, reproducible recipes for running open models on local GPUs",
+  "upload_type": "software",
+  "creators": [{"name": "treebird331"}],
+  "description": "Recipes for serving open LLM, image and video models on an NVIDIA Quadro RTX 8000 and an Intel Arc Pro B70, with pinned versions, exact commands, dated measurements and a cross-model comparison. Text CC BY 4.0, code MIT.",
+  "license": "cc-by-4.0",
+  "keywords": ["local LLM", "llama.cpp", "vLLM", "speculative decoding", "quantization", "benchmarks"]
+}

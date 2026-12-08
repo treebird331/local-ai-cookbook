@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07
+
+- Release v2026.12.1, archived on Zenodo for a DOI. `.zenodo.json` sets the archive metadata (author treebird331, CC BY 4.0); `CITATION.cff` version bumped.
+
 ## 2026-12-06
 
 - New section, Hermes add-ons: `hermes/gpu-model-switch/`, the `/gpu` gateway command that swapped the local model from a chat and re-routed every session on it. Retired on the author's machine the same day (one model now runs all the time) and kept as a reference: the gateway mixin, the two-hook patch for Hermes Agent v0.23.6, the `llm` swap script and a small model registry, without the machine-specific card detection.

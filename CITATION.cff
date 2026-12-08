@@ -4,8 +4,8 @@ type: software
 title: "local-ai-cookbook: measured, reproducible recipes for running open models on local GPUs"
 authors:
   - alias: treebird331
-version: "2026.12"
-date-released: "2026-12-05"
+version: "2026.12.1"
+date-released: "2026-12-07"
 repository-code: "https://github.com/treebird331/local-ai-cookbook"
 url: "https://github.com/treebird331/local-ai-cookbook"
 license:
