@@ -2,7 +2,7 @@
 
 ## 2026-12-07
 
-- Release v2026.12.1, archived on Zenodo for a DOI. `.zenodo.json` sets the archive metadata (author treebird331, CC BY 4.0); `CITATION.cff` version bumped.
+- Release v2026.12.1, archived on Zenodo: DOI 10.5281/zenodo.24963769 (always resolves to the latest version), badge in the README and `doi:` in `CITATION.cff`. `.zenodo.json` sets the archive metadata (author treebird331, CC BY 4.0); `CITATION.cff` version bumped.
 
 ## 2026-12-06
 

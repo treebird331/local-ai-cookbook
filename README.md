@@ -3,6 +3,7 @@
 [![docs check](https://github.com/treebird331/local-ai-cookbook/actions/workflows/docs.yml/badge.svg)](https://github.com/treebird331/local-ai-cookbook/actions/workflows/docs.yml)
 [![Text: CC BY 4.0](https://img.shields.io/badge/text-CC%20BY%204.0-lightgrey)](LICENSE)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE-CODE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24963769.svg)](https://doi.org/10.5281/zenodo.24963769)
 
 Measured, reproducible recipes for running open models on my own hardware. Each recipe is a page you can follow from top to bottom with the same GPU:
 pinned versions, checksums, the exact commands, what I measured, and what I tried and rejected.
@@ -105,7 +106,7 @@ Third-party patches, workflows and documents are linked and credited in each rec
 ## Credit and citation
 
 Made by [treebird331](https://github.com/treebird331). If you use these recipes or numbers in a post, paper or project, please credit "treebird331, local-ai-cookbook" with a link to this repository.
-GitHub's **Cite this repository** button (from [CITATION.cff](CITATION.cff)) gives APA and BibTeX. Questions and your own results on the same hardware are welcome in Discussions.
+GitHub's **Cite this repository** button (from [CITATION.cff](CITATION.cff)) gives APA and BibTeX. Questions and your own results on the same hardware are welcome in Discussions. Archived on Zenodo: [doi.org/10.5281/zenodo.24963769](https://doi.org/10.5281/zenodo.24963769).
 
 ## How this was made
 
