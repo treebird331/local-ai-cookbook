@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09
+
+- New recipe `arc-pro-b70/qwen4-35b-a3b-mlx-q4-tensorfold`: Qwen4-35B-A3B MLX 4-bit g32 + MTP on TensorFold (main 8024fd45, `XPU_CTRL_FAST=1`), 262,144-token context. Decode 125.8 tok/s and prefill 1,433 tok/s (geometric means); at 238K: 196 s time to first token, 100.8 tok/s decode.
+- Its `EVALUATION.md` compares it with qwengine-b70 (NVFP4; tested, not adopted) and the RTX 8000 Qwen4 recipe.
+- `comparisons/local-llm-comparison.md`: two rows added to the daily-drivers table (TensorFold, qwengine-b70), with a footnote for the B70 bring-up harness.
+
 ## 2026-12-07
 
 - Release v2026.12.1, archived on Zenodo: DOI 10.5281/zenodo.24963769 (always resolves to the latest version), badge in the README and `doi:` in `CITATION.cff`. `.zenodo.json` sets the archive metadata (author treebird331, CC BY 4.0); `CITATION.cff` version bumped.

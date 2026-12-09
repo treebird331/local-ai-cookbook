@@ -14,6 +14,7 @@ pinned versions, checksums, the exact commands, what I measured, and what I trie
 
 - **142 tok/s decode on a 2018 GPU.** Qwen4-35B-A3B on a Quadro RTX 8000, 1.82x the 78 tok/s without speculation (n-gram + MTP, geometric mean of four workloads), with a 304K-token context window checked for recall and image understanding at 302,882 tokens. [Recipe](quadro-rtx-8000/qwen4-35b-a3b-q5-llamacpp/README.md)
 - **3.3x from speculation tuning.** Qwen3.8-27B on the same card went from 20.6 to 68.4 tok/s decode with the full 262,144-token context. [Recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md)
+- **Qwen4 on the Arc Pro B70 too.** Qwen4-35B-A3B MLX 4-bit g32 + MTP on TensorFold (native XPU): 126 tok/s decode, 262,144-token context, 101 tok/s decode at 238K. [Recipe](arc-pro-b70/qwen4-35b-a3b-mlx-q4-tensorfold/README.md)
 - **Intel Arc Pro B70 with vLLM on XPU.** Qwen3.8-27B GPTQ-INT4 at 61.7 tok/s decode (1K depth) with a 131,072-token context. [Recipe](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md)
 - **Every model compared on the same metrics**: [comparisons/local-llm-comparison.md](comparisons/local-llm-comparison.md), measured as described in [METHODOLOGY.md](METHODOLOGY.md). The same tables as CSV: [treebird331/local-llm-benchmarks](https://huggingface.co/datasets/treebird331/local-llm-benchmarks) on Hugging Face.
 
@@ -35,6 +36,7 @@ Details per card: [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) (usable VRA
 
 | Model | Runtime | Headline result | Recipe |
 |---|---|---|---|
+| Qwen4-35B-A3B MLX 4-bit g32 + MTP (TensorFold native) | TensorFold, XPU | 262,144 context, decode 126 tok/s, prefill 1,433 tok/s, 101 tok/s decode at 238K, 29.09 GiB | [recipe](arc-pro-b70/qwen4-35b-a3b-mlx-q4-tensorfold/README.md), current model |
 | Qwen3.8-27B GPTQ-INT4 + MTP3 | vLLM XPU | 59.5 tok/s decode at 8K depth, 131K context | [recipe](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md), retired 2026-12-04 (reference) |
 | Gemma-4-31B UD-Q6_K_XL | llama.cpp SYCL | 15.47 tok/s decode, 40K context | [recipe](arc-pro-b70/gemma-4-31b-q6-llamacpp-sycl/README.md) |
 | Qwen-Image-2.1 | ComfyUI, INT8 | turbo 1024x1024 in 12-15 s | [recipe](arc-pro-b70/qwen-image-2.1/README.md) |
@@ -63,7 +65,7 @@ The numbers on the two pages are not directly comparable (different quantisation
 | MiniMax-H3-Image | [INT8 in FP32](quadro-rtx-8000/minimax-h3-image/README.md) | [INT8](arc-pro-b70/minimax-h3-image/README.md) |
 | MiniMax-H3 video | [INT8 + INT8 attention, Sol VAE](quadro-rtx-8000/minimax-h3-video/README.md) | [INT8](arc-pro-b70/minimax-h3-video/README.md) |
 
-Only on the B70: Gemma-4-31B. Only on the RTX 8000: Qwen4-35B-A3B and Inkling-2-Mini (retired 2026-12-04, reference).
+Only on the B70: Gemma-4-31B. Qwen4-35B-A3B runs on both cards (different builds). Only on the RTX 8000: Inkling-2-Mini (retired 2026-12-04, reference).
 
 ## Hermes add-ons
 

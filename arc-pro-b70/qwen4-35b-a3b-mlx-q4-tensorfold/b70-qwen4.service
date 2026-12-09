@@ -1,0 +1,25 @@
+# Example systemd user unit. Install: cp to ~/.config/systemd/user/, adjust the paths, then
+#   systemctl --user daemon-reload && systemctl --user start b70-qwen4
+# This is a simplified example, not the unit I run: mine also checks which card is in the slot before starting
+# (the slot is swapped by hand), and conflicts with the other B70 model unit.
+[Unit]
+Description=Arc B70 TensorFold Qwen4-35B-A3B (MLX 4-bit g32 + MTP)
+# One model fills the card: never run two GPU servers at once. Add Conflicts= (and After=) for every other
+# unit that uses the GPU, for example:
+# Conflicts=llama-other-model.service
+# After=llama-other-model.service
+# On failure, run your alert command here (uncomment and set your alert unit):
+# OnFailure=<your-alert-unit>.service
+
+[Service]
+# A reset xe GPU hard-hung the box when reloaded (2026-12-09): refuse to load until a reboot.
+ExecStartPre=%h/b70-tensorfold/bin/gpu-reset-check
+# -c must equal the context the server is configured to serve (262144 here).
+ExecStart=%h/b70-tensorfold/bin/b70-serve qwen4-b70 -c 262144
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=15
+
+[Install]
+# Left disabled on purpose in this example: start it by hand and watch the first load.
+WantedBy=default.target

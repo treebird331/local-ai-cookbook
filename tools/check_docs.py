@@ -35,7 +35,7 @@ REQUIRED_SECTIONS = [
 CARD_DIRS = ["arc-pro-b70", "quadro-rtx-8000"]
 # Every card folder must hold these recipe folders (name, or None where that card has no such recipe).
 EXPECTED_RECIPES = {
-    "arc-pro-b70": ["qwen3.8-27b-gptq-int4-vllm", "gemma-4-31b-q6-llamacpp-sycl", "qwen-image-2.1", "minimax-h3-image", "minimax-h3-video"],
+    "arc-pro-b70": ["qwen3.8-27b-gptq-int4-vllm", "gemma-4-31b-q6-llamacpp-sycl", "qwen4-35b-a3b-mlx-q4-tensorfold", "qwen-image-2.1", "minimax-h3-image", "minimax-h3-video"],
     "quadro-rtx-8000": ["inkling-2-mini-q4-llamacpp", "qwen3.8-27b-q6-llamacpp", "qwen4-35b-a3b-q5-llamacpp", "qwen-image-2.1", "minimax-h3-image", "minimax-h3-video"],
 }
 

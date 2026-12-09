@@ -45,7 +45,7 @@ What each harness family cannot be compared with:
 
 ## Headline: daily drivers
 
-Cells are one value each. "(Q6)" = measured on the Qwen4 UD-Q6_K_XL run because the Q5 run does not have it. † = gpubench harness (B70), not comparable with the RTX tune.py cells.
+Cells are one value each. "(Q6)" = measured on the Qwen4 UD-Q6_K_XL run because the Q5 run does not have it. † = gpubench harness (B70), not comparable with the RTX tune.py cells. ‡ = B70 bring-up harness (decode geo of code/prose/json/depth32k at temp 1.0/top_p 0.95/top_k 20, effort low, median of 3), not comparable with the RTX tune.py or gpubench cells; see arc-pro-b70/qwen4-35b-a3b-mlx-q4-tensorfold/EVALUATION.md.
 
 | Model | Card / engine + build | Decode no spec (geo tok/s) | Decode production spec (geo tok/s) | Prefill 32K tok/s | Decode at 128K tok/s | Decode at ~255K tok/s | Hermes bench median wall s (score, effort, runs) | agent-hard / agent-main | VRAM peak MiB at served ctx | Served ctx | Max ctx that loads | Load s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,8 @@ Cells are one value each. "(Q6)" = measured on the Qwen4 UD-Q6_K_XL run because 
 | Inkling-2-Mini UD-Q4_K_M (RTX, 2026-11-26 → 12-04) | RTX 8000; Unsloth fork b12676 sm75; f16 KV, `-ub 4096` | 53.57 | 72.41 (DSpark n3) | 1,308.0 | 35.4 | 22.3 | 44.3 (100, medium, 5 runs) | 14/14 at 24.6 s/task; 33/33 at 17.3 s/task | 33,574 | 262,144 | 524,288 (36,162 MiB; largest tried) | 12.0 |
 | Qwen3.8-27B UD-Q6_K_XL (RTX, 2026-11-14 → 11-26) | RTX 8000; llama.cpp mainline CUDA `b1b770d90`; f16 KV | 20.6 | 68.38 (n-gram 24/48/64 + MTP 5, p-min 0.5) | 589.8 | 15.7 | 12.4 | 93.2 (100, medium, 2 solo runs) | not measured | 45,440 | 262,144 | 262,144 (model native max; larger not tried) | 34.0 (32.0 no spec) |
 | Qwen3.8-27B GPTQ-INT4 + MTP 3 (B70, until 2026-11-14) | Arc B70 32 GB; vLLM 0.27.2rc1.dev77 XPU; fp8 KV | not measured (MTP 3 always on) | 61.74† (prose, 1K depth, 1,024 tokens) | 1,374.6† (cold, 32K) | 40.39† (120K); 37.96† (130,003-token prompt) | not measured (max ctx 131,072) | 705.6 (score 0, repetition loop, 1 run; effort medium) | not measured | 32,610 (computed: telemetry max / 1,048,576) | 131,072 | 131,072 (130,003-token prompt answered; 133K rejected) | 185.2-187.1† |
+| Qwen4-35B-A3B MLX-Q4-G32 + MTP (B70, 2026-12-09 →) | Arc B70 32 GB; TensorFold 8024fd45 native XPU, `XPU_CTRL_FAST=1` | 94.93‡ | 125.81‡ (MTP) | 1,441.3‡ (cold, 27,923-token prompt; geo of cold 16K/64K 1,432.82) | not measured | 100.8‡ (238,355-token prompt) | not measured | not measured | 29,788 (29.09 GiB) | 262,144 | not measured | 30 |
+| qwengine-b70 @35d8aab (github.com/CAMonett/qwengine-b70), Qwen4 NVFP4 + MTP (B70, tested, not adopted) | Arc B70 32 GB; qwengine-b70 native XPU | 121.74‡ | 159.79‡ (MTP) | 1,125.8‡ (cold, 27,923-token prompt; geo of cold 16K/64K 1,125.27) | not measured | 85.0‡ (238K prompt; prefill at 238K 880.8 tok/s) | not measured | not measured | 26.13 GiB (computed: 26,757 MiB) | 262,144 | not measured | 76-83 |
 
 Notes:
 - Qwen4 Q5 decode at 128K and 255K: Q5 not measured; Q6 + n-gram/MTP 3, f16 KV, 2,048 decode tokens, thinking off (Source: Q4D/s5-kvdepth-UD-Q6_K_XL-f16-c262144, Q4D/s5c-kvdepth-UD-Q6_K_XL-f16-256k).

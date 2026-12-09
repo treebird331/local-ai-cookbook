@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Intel ocloc 26.40.40196.8 + IGC 2.42.6 unpacked in ~/.local/opt (no system install, no sudo): the compiler
+# TensorFold's B70 PRs were built with (PR 6796: "ocloc 26.40.40196 -device bmg").
+# INTEL_RUNTIME_DIR overrides the unpack location (default: ~/.local/opt/intel-cr-26.40.40196.8).
+O="${INTEL_RUNTIME_DIR:-$HOME/.local/opt/intel-cr-26.40.40196.8}"
+export LD_LIBRARY_PATH="$O/usr/lib/x86_64-linux-gnu:$O/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$O/usr/bin/ocloc-26.40.1" "$@"

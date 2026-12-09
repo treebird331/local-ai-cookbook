@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Start TensorFold's OpenAI server from a B70 profile: the unit's ExecStart and ad-hoc starts.
+# Usage: b70-serve [PROFILE] [-c N] [--print]   PROFILE defaults to qwen4-b70 (profiles/<PROFILE>.env)
+# -c N: the context; the unit passes it so the context is visible in the unit file.
+# Per-run overrides (bring-up A/B): B70_TF_BUILD B70_DRAFTER B70_CTX B70_PARALLEL B70_HOST_CACHE B70_PROMPT_CACHE_GIB
+#   B70_PLE_WARM B70_CTRL_FAST B70_RUNTIME B70_PORT B70_EXTRA_ARGS
+set -euo pipefail
+B="${B70_DIR:-$HOME/b70-tensorfold}"
+PROFILE=qwen4-b70; PRINT=0; CLI_CTX=
+while [ $# -gt 0 ]; do
+  case "$1" in -c) CLI_CTX=$2; shift 2 ;; --print) PRINT=1; shift ;; *) PROFILE=$1; shift ;; esac
+done
+# shellcheck source=/dev/null
+source "$B/profiles/$PROFILE.env"
+[ -n "$CLI_CTX" ] && CTX=$CLI_CTX   # precedence: profile < -c < B70_* env (bring-up)
+for k in TF_BUILD DRAFTER CTX PARALLEL HOST_CACHE PROMPT_CACHE_GIB PLE_WARM CTRL_FAST RUNTIME PORT EXTRA_ARGS; do
+  v="B70_$k"; [ -n "${!v+x}" ] && printf -v "$k" '%s' "${!v}"
+done
+
+case "$RUNTIME" in
+  private) set -a; source "$B/env/intel-runtime.env"; set +a ;;
+  system) ;;
+  *) echo "b70-serve: RUNTIME must be private or system, not '$RUNTIME'" >&2; exit 2 ;;
+esac
+export XPU_HOST_CACHE=$HOST_CACHE
+if [ -n "${PLE_WARM:-}" ]; then export XPU_FLASHNEXT_WARM=$PLE_WARM; fi
+if [ -n "${CTRL_FAST:-}" ]; then export XPU_CTRL_FAST=$CTRL_FAST; fi   # unset = upstream's >= 42 GiB-free rule
+
+args=(serve "$MODEL" --host "$HOST" --port "$PORT" --name "$NAME" --context "$CTX" --parallel "$PARALLEL"
+      --prompt-cache-gib "$PROMPT_CACHE_GIB" --max-tokens "$MAX_TOKENS")
+IFS='|' read -ra aliases <<< "$ALIASES"
+for a in "${aliases[@]}"; do args+=(--alias "$a"); done
+[ -n "$DRAFTER" ] && args+=(--drafter "$DRAFTER")
+# shellcheck disable=SC2206  # word splitting is the point: flag lists
+args+=($SAMPLING_ARGS $EXTRA_ARGS)
+bin="$TF_BUILD/zig-out/xpu/bin/tensorfold-native"
+
+if [ "$PRINT" = 1 ]; then
+  printf 'RUNTIME=%s XPU_HOST_CACHE=%s XPU_FLASHNEXT_WARM=%s XPU_CTRL_FAST=%s ZE_ENABLE_ALT_DRIVERS=%s\n' "$RUNTIME" "$XPU_HOST_CACHE" \
+    "${XPU_FLASHNEXT_WARM:-}" "${XPU_CTRL_FAST:-}" "${ZE_ENABLE_ALT_DRIVERS:-}"
+  printf '%q ' "$bin" "${args[@]}"; echo; exit 0
+fi
+exec "$bin" "${args[@]}"

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# gpu-reset-check: exit 1 (and say why) when the xe driver logged an engine/GT reset THIS boot, else exit 0.
+# Why (2026-12-09): two test servers hung the B70 (3 engine resets at 08:48); loading the 29 GiB production model onto
+# that GPU 45 min later hard-hung the box (journal just stops, no panic). A reset xe device needs a REBOOT before any
+# model loads. Called by the B70 model units (ExecStartPre: the unit fails, your alert command fires) and by ad-hoc
+# start scripts. Reads the kernel journal (the user needs to be in the adm/systemd-journal group).
+# Test: GPU_RESET_CHECK_LINE=<line>.
+set -u
+line=${GPU_RESET_CHECK_LINE-$(journalctl -k -b --no-pager -q 2>/dev/null | grep -E 'xe .*(Engine reset|GT reset|wedged)' | tail -1)}
+if [ -n "$line" ]; then
+    echo "gpu-reset-check: the B70 had a driver reset this boot; reboot before loading a model. Last: $line" >&2
+    exit 1
+fi
+exit 0
