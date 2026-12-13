@@ -318,7 +318,7 @@ The 2026-12-04 decision above rejected q8_0 KV on b12973 (−11% decode at 32K, 
 | PLE cache on/off | numerics bit-identical both modes (wikitext PPL 4.641883, KLD 0.0); tg64 −2.1% at 262K with cache on, neutral off | no lever; build not adopted |
 | `-ub 8192` | cold prefill +3.41% / +3.57% (f16) and +4.65% / +3.97% (q8_0) at 128K/256K, both rounds agreeing; decode within ±2% (max measured Δ 1.46%) | a real prefill lever at ≤256K — but it does not fit at 655,360 context (see below), so ub4096 stays |
 | Graph capture env, CPU affinity | all cells within ±1% (drift 0.26%) | inert |
-| CPU governor (EPP=performance) | not run (needs sudo) | pending, no data |
+| CPU governor (EPP=performance) | — | not run (owner's decision 2026-12-13; graph and CPU-pinning cells were inert) |
 
 Two measurement artefacts the study had to unwind:
 
