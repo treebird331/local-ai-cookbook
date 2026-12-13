@@ -1,0 +1,86 @@
+--- a/ggml/src/ggml-cuda/fattn-mma-f16.cuh
++++ b/ggml/src/ggml-cuda/fattn-mma-f16.cuh
+@@ -2236,6 +2236,31 @@
+     }();
+     return value;
+ }
++// GGML_CUDA_FATTN_MMA_FUSED_MAX_COLS: the fused route takes ops with at most this many query columns in total, over all
++// streams/slices (Q->ne[1]*Q->ne[3]); unset, empty or unparsable = 16, <= 0 = no cap (the uncapped v2 route).
++// Above the cap the op keeps the f16-copy route.
++// Why a cap: the fused route dequantizes K/V once per query tile, the copy route converts K/V once per op and every query tile
++// reuses the copy, so the copy wins once many tiles read the same rows. RTX 8000 at 131072 cells, us/run fused vs copy
++// route (F1d 2026-12-11, one slice): nb16 54.9 vs 74.5, nb65 168.9 vs 152.4. Why the total, not ne[1]: Qwen4 QSA layers
++// (qwen4exp sel_group) give decode and drafts of <= 8 tokens one slice per token, but a prompt one slice per 8 tokens over
++// shared K/V, so a 4096-token prefill ubatch is ne[1] = 8 x ne[3] = 512; uncapped, q8_0 cold prefill ran ~9% below f16
++// at 32K-256K (F4 2026-12-11). Decode (1 column) and MTP-1 verifies (2) stay fused.
++static int64_t ggml_cuda_fattn_mma_f16_fused_q_max_cols() {
++    static const int64_t value = []() {
++        const char * env = getenv("GGML_CUDA_FATTN_MMA_FUSED_MAX_COLS");
++        if (env == nullptr || *env == '\0') {
++            return (int64_t) 16;
++        }
++        char * end = nullptr;
++        const long long v = std::strtoll(env, &end, 10);
++        return *end == '\0' ? (int64_t) v : (int64_t) 16; // a typo keeps the default instead of silently uncapping
++    }();
++    return value;
++}
++static bool ggml_cuda_fattn_mma_f16_fused_q_cols_ok(const int64_t n_cols) {
++    const int64_t max_cols = ggml_cuda_fattn_mma_f16_fused_q_max_cols();
++    return max_cols <= 0 || n_cols <= max_cols;
++}
+ // Fused dequant scope (K and V qualify independently — mixed pairs like q8_0+q4_0 use each side's own template arg):
+ // - DKQ=DV=128/256: dequant of the tiles staged by the multi-stage cp.async pipeline (needs nstages > 1).
+ // - DKQ=DV=512: no full-width multi-stage tile fits smem, the bytes are staged per chunk inside the single-stage pass (needs nstages == 1).
+@@ -2246,7 +2271,7 @@
+ //   per-group tile layout of those passes (mistral-Small gqa=4, gemma-4 local layers gqa=2); 512 and sparse stay at ncols2 = 8.
+ static bool ggml_cuda_fattn_mma_f16_fused_q_supported(
+         const ggml_tensor * K, const ggml_tensor * V, const int DKQ, const int DV, const int ncols2, const int nstages,
+-        const bool use_sparse, const bool use_logit_softcap) {
++        const bool use_sparse, const bool use_logit_softcap, const int64_t n_cols) {
+     const bool q_K = ggml_cuda_fattn_mma_fused_type_supported(K->type);
+     const bool q_V = ggml_cuda_fattn_mma_fused_type_supported(V->type);
+     // The launch grid is pinned to the unfused instance's occupancy (occ_kernel in launch_fattn): the fused staging smem changes
+@@ -2274,6 +2299,7 @@
+     const int align_K = fused_mode_ok ? align_req_of(K->type, DKQ) : 16;
+     const int align_V = fused_mode_ok ? align_req_of(V->type, DV) : 16;
+     return fused_mode_ok
++        && ggml_cuda_fattn_mma_f16_fused_q_cols_ok(n_cols)
+         && q_K && q_V
+         && K->nb[1] % align_K == 0 && K->nb[2] % align_K == 0 && K->nb[3] % align_K == 0
+         && V->nb[1] % align_V == 0 && V->nb[2] % align_V == 0 && V->nb[3] % align_V == 0
+@@ -2417,7 +2443,8 @@
+     // No gqa-opt check here: the dispatch instantiates this specialization with ncols2 > 1 only where it applied, the
+     // general route has nstages = 0, and every DKQ != DV route (e.g. 192-heads' direct switch_ncols1) fails DKQ == DV.
+     const bool fused_q = ggml_cuda_fattn_mma_f16_fused_q_switch() != 0 &&
+-        ggml_cuda_fattn_mma_f16_fused_q_supported(K, V, DKQ, DV, ncols2, nstages, use_sparse, logit_softcap != 0.0f);
++        ggml_cuda_fattn_mma_f16_fused_q_supported(K, V, DKQ, DV, ncols2, nstages, use_sparse, logit_softcap != 0.0f,
++                                                  dst->src[0]->ne[1]*dst->src[0]->ne[3]);
+     const int fused_K = fused_q ? ggml_cuda_fattn_mma_fused_type_from_ggml(K->type) : FATTN_MMA_FUSED_NONE;
+     const int fused_V = fused_q ? ggml_cuda_fattn_mma_fused_type_from_ggml(V->type) : FATTN_MMA_FUSED_NONE;
+     if constexpr ((DKQ == 128 || DKQ == 256 || DKQ == 512) && DV == DKQ && ncols2 == 8) {
+@@ -2426,9 +2453,11 @@
+         const bool q_K = ggml_cuda_fattn_mma_fused_type_supported(K->type);
+         const bool q_V = ggml_cuda_fattn_mma_fused_type_supported(V->type);
+         // RTX 8000 build: the pin covers this build's fused scope only (Turing, dense DKQ=DV=256, no softcap), so a full
+-        // test-backend-ops run with =2 aborts exactly when one of those ops misses the fused kernel.
++        // test-backend-ops run with =2 aborts exactly when one of those ops misses the fused kernel. Ops above the column cap
++        // (GGML_CUDA_FATTN_MMA_FUSED_MAX_COLS) keep the copy route by design and do not abort.
+         if (ggml_cuda_fattn_mma_f16_fused_q_switch() == 2 && !fused_q && q_K && q_V &&
+-                DKQ == 256 && !use_sparse && logit_softcap == 0.0f) {
++                DKQ == 256 && !use_sparse && logit_softcap == 0.0f &&
++                ggml_cuda_fattn_mma_f16_fused_q_cols_ok(dst->src[0]->ne[1]*dst->src[0]->ne[3])) {
+             GGML_ABORT("GGML_CUDA_FATTN_MMA_FUSED=2 but the fused dequant path does not apply");
+         }
+     }
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -947,7 +947,7 @@
+                  ggml_cuda_flash_attn_ext_mma_f16_shall_use_sparse(cc, dst, ncols1, 8));
+         }
+     }
+-    return ggml_cuda_fattn_mma_f16_fused_q_supported(K, V, DKQ, DKQ, ncols2, nstages, use_sparse, use_logit_softcap);
++    return ggml_cuda_fattn_mma_f16_fused_q_supported(K, V, DKQ, DKQ, ncols2, nstages, use_sparse, use_logit_softcap, Q->ne[1]*Q->ne[3]);
+ }
+ // Predicts whether ggml_cuda_flash_attn_ext_mma_f16_case will use the fused quantized dequant path,
+ // via the same selection helpers as the dispatch chain. Must agree with that function or the f16 scratch region will be sized wrong.

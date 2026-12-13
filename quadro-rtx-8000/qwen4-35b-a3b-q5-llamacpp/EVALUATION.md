@@ -1,10 +1,10 @@
 # Qwen4-35B-A3B on the RTX 8000: evaluation (2026-12-04)
 
-Status: final for this machine (2026-12-04). Everything below was measured on one host on 2026-12-04 (UTC), on the Quadro RTX 8000, with mainline llama.cpp b12973 built for sm_75
+Status: final for this machine (2026-12-04; q8_0 study appendix added 2026-12-13, settled configuration in the README). Everything below was measured on one host on 2026-12-04 (UTC), on the Quadro RTX 8000, with mainline llama.cpp b12973 built for sm_75
 ([README](README.md) for the recipe, [METHODOLOGY.md](../../METHODOLOGY.md) for what each metric means, [comparison with the other local models](../../comparisons/local-llm-comparison.md)).
 The raw result folders are local and not published. Where this file and an older note of mine disagreed, I used the verified values from the comparison file and say so.
 
-Outcome: **UD-Q5_K_XL** with n-gram + MTP depth 2 speculation, f16 KV, 262,144-token context (raised to 311,296 on the evening of 2026-12-04, see the context-fit section), the n-gram table in system RAM, reasoning effort `low` for agent work (I tried `high` for my agent on 2026-12-04 and reverted to `low` the same evening; no benchmark was run at `high` on Q5).
+Outcome (2026-12-04): **UD-Q5_K_XL** with n-gram + MTP depth 2 speculation, f16 KV, 262,144-token context (raised to 311,296 on the evening of 2026-12-04, see the context-fit section), the n-gram table in system RAM, reasoning effort `low` for agent work (I tried `high` for my agent on 2026-12-04 and reverted to `low` the same evening; no benchmark was run at `high` on Q5). Superseded 2026-12-13 by the q8_0 configuration in the appendix below.
 
 Common conditions unless a table says otherwise: one slot, f16 KV, `-c 262144`, `-b 4096 -ub 4096`, vision projector loaded, production sampling (temperature 1.0), client-side timing, driver 580.196.07.
 
@@ -36,7 +36,7 @@ UD-Q8_K_XL was the quality reference only: it was not served (it needs ≈55,000
 
 File sizes are decimal GB from the file byte counts in the Hugging Face tree (e.g. UD-Q5_K_XL split 1 = 27,838,636,640 bytes = 26,549 MiB); weights on the GPU are split 1 minus the token embedding of about 400 MiB that stays in RAM (UD-Q5_K_XL: about 26,150 MiB, 25.5 GiB). An earlier version of this table divided MiB by 1,000 and called it GB.
 
-The quants decode within 3% of each other: with a 3B-active model the weights read per token are small, so the quant choice is a quality and VRAM choice, not a speed one.
+The quants decode within 3.4% of each other (geo range 77.05–79.64 tok/s): with a 3B-active model the weights read per token are small, so the quant choice is a quality and VRAM choice, not a speed one.
 
 ## Quality
 
@@ -302,3 +302,32 @@ Local result directories (not published), under the author's RTX 8000 results fo
 | Hermes log bench, UD-Q6_K_XL, MTP 2, effort low | `20261204T184355Z-bench-rtx-qwen4-effort-low` |
 | Hermes log bench, UD-Q5_K_XL (production), effort low | `20261204T200517Z-bench-rtx-qwen4-effort-low` |
 | 304K check (`-c 311296`, 302,882-token prompt with an image) | `20261205T0540Z-ctx304k-check` |
+
+
+## Appendix (2026-12-13): making q8_0 KV fast, and 640K context
+
+The 2026-12-04 decision above rejected q8_0 KV on b12973 (−11% decode at 32K, −27% at 128K on Q6). The follow-up study (2026-12-10 to 12-13, one knob at a time, gated promotions only) found that gap was mostly the build, not the KV type. All runs below: RTX 8000, `-b/-ub 4096` unless stated, draft1ng96 + `-bs` unless stated, client-side timing; full tables in my local results (not published).
+
+| Lever | Measured result | Verdict |
+|---|---|---|
+| llama.cpp master `m42db93ea2bf0` (vs b12973) | q8_0 decode gap vs f16 shrinks from −11/−27% to low single digits (KLD gate: q8_0 inside the calibrated floor at ub4096; the floor itself was the finding — self-KLD at ub4096 is not zero) | adopted as the new base |
+| Speculation shape (ngram 24/48/96 + MTP draft 1, draft1ng96) | geo 167.8 tok/s f16 / 167.1 q8_0 on the patched build (5 reps; f16 no-spec 81.8, q8 no-spec 81.2) | adopted (was ngram 24/48/64 + MTP 2) |
+| Fused-Q route + column cap (patches 01–04, README) | kernel gates pass (4,877 backend-op tests, KLD inside gate both corpora); q8_0 cold prefill with the cap −1.0/−1.6/−0.9% vs f16 at 32K/128K/256K (ubiso means); without the cap it ran about 9% below f16 | adopted; this is what closes the q8_0 gap |
+| Indexer / vector-row kernel toggles | standing decode geo 77.3–78.3 vs 79.3 plain q8_0 tok/s | no lever; parked, not shipped |
+| Mixed KV (one of K/V in f16) | tg64 no-spec: every q8-bearing mix at or below f16 at depth (worst −2.1% at 262K, 10 samples pooled per depth) | no lever; halves the VRAM saving |
+| PLE cache on/off | numerics bit-identical both modes (wikitext PPL 4.641883, KLD 0.0); tg64 −2.1% at 262K with cache on, neutral off | no lever; build not adopted |
+| `-ub 8192` | cold prefill +3.41% / +3.57% (f16) and +4.65% / +3.97% (q8_0) at 128K/256K, both rounds agreeing; decode within ±2% (max measured Δ 1.46%) | a real prefill lever at ≤256K — but it does not fit at 655,360 context (see below), so ub4096 stays |
+| Graph capture env, CPU affinity | all cells within ±1% (drift 0.26%) | inert |
+| CPU governor (EPP=performance) | not run (needs sudo) | pending, no data |
+
+Two measurement artefacts the study had to unwind:
+
+- The f16 tune-harness ctx stage read +5% prefill on patched images. Cause: the harness runs its ctx stage at the *winner's* speculation settings, and when the win candidate fails a quality check the winner falls back to no speculation, whose cold prefill is about 5% faster (2034 vs 1934 tok/s at 256K). An ABBA re-run (pin vs patched, 2 rounds per size) put the images at −0.50/−0.37/−0.03% (patched vs pin) at 32K/128K/256K: artefact, not a patch effect. (The trigger was a temp-1.0 tool-call stop that hits both KV types, with and without speculation: 4/5 in three of four confirm configurations.)
+- A context-ladder script treated any HTTP response from `/health` as ready, including the 503 served while loading, so its first image/smoke/memory gates were void. Readiness is HTTP 200 with "ok" in the body; the redo also sanity-checks resident VRAM before trusting a load.
+
+Confirm (the parity claim, pooled): kvdepth standing decode, 8 reps per depth pooled across two jobs — f16 89.7±1.3 / 79.6±1.9 / 71.7±1.3 tok/s vs q8_0 89.3±1.9 / 79.9±1.8 / 71.0±2.8 at 32K/128K/256K; pooled geo ratio 0.9957, bootstrap 95% CI [0.9396, 1.0517]. Real-image vision peaks: f16 ub4096 40,856 MiB, q8_0 ub4096 37,238, f16 ub8192 45,570, q8_0 ub8192 41,960 (49,152 total).
+
+### 640K context, and the sizing estimate that was wrong
+My pre-test sizing projected 20.3 KiB/token on q8_0 (from the llama-bench plateau, 15.3 KiB/token, plus overheads). Measured server cost is about 29 KiB/token (29.1 on kvdepth-record peaks, 29.3 on per-depth table peaks — the two raw bases; the llama-bench plateau measures 15.3/27.1 KiB/token for q8_0/f16). The server slope is roughly double the bench slope because per-token state beyond the KV cache (indexer rows, MTP context, buffers) also grows. Size context from real server loads, not from bench plateaus.
+
+Ladder on the settled build (q8_0, ub4096): 720,896 runs out of memory on its first deep request (cudaMalloc, peak so far 48,386 MiB); 688,128 peaks at 48,246 MiB text-only (906 free, never image-tested); **655,360 passes every gate**: idle 46,616 MiB, a 599,470-token request with a 2048x2048 image peaks at 47,352 MiB (1,800 free; the image itself costs 36 MiB over the text-only peak), needle and image both correct, cold fill 409.0 s (1,466 tok/s), decode 65.2 / 55.0 / 54.1 tok/s at 400K / 612K / 635K depth (floor: 30). Host RAM minimum during the rung: 21.0 GiB available. The context was promoted at 655,360 with compaction at 400,000 tokens (0.6103515625 of the window; 255,360 tokens of output room).

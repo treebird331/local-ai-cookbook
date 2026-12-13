@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13
+
+- Quadro RTX 8000 Qwen4 recipe updated to the settled configuration (option C): llama.cpp master `m42db93ea2bf0` with four local patches (fused-Q copy route with a column cap, in the recipe folder), q8_0 KV, ngram-mod 24/48/96 + MTP draft 1 + `-bs`, 655,360-token context (compaction at 400,000 tokens). Decode geo 167.1 tok/s (5 reps), prefill 1,917 tok/s at 256K and 1,466 tok/s cold at 600K, VRAM peak 47,352 MiB with a 599,470-token prompt and a 2048x2048 image. The 2026-12-04 b12973/f16 configuration remains in the evaluation pages as the earlier baseline; the q8_0 study and the sizing-estimate correction are in the EVALUATION appendix.
+
 ## 2026-12-09
 
 - New recipe `arc-pro-b70/qwen4-35b-a3b-mlx-q4-tensorfold`: Qwen4-35B-A3B MLX 4-bit g32 + MTP on TensorFold (main 8024fd45, `XPU_CTRL_FAST=1`), 262,144-token context. Decode 125.8 tok/s and prefill 1,433 tok/s (geometric means); at 238K: 196 s time to first token, 100.8 tok/s decode.

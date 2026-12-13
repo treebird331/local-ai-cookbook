@@ -1,0 +1,183 @@
+diff -ru a/ggml/src/ggml-cuda/fattn-fused-load.cuh b/ggml/src/ggml-cuda/fattn-fused-load.cuh
+--- a/ggml/src/ggml-cuda/fattn-fused-load.cuh
++++ b/ggml/src/ggml-cuda/fattn-fused-load.cuh
+@@ -32,7 +32,9 @@
+            type == GGML_TYPE_F8_E4M3 ? FATTN_MMA_FUSED_F8_E4M3 : FATTN_MMA_FUSED_Q8_0;
+ }
+ static bool ggml_cuda_fattn_mma_fused_type_supported(const ggml_type type) {
+-    return type == GGML_TYPE_Q8_0 || type == GGML_TYPE_Q4_0 || type == GGML_TYPE_F8_E4M3;
++    // RTX 8000 build: q8_0 only (the only quantized cache type this box runs); q4_0/f8_e4m3 keep master's unfused path and
++    // their kernel instances are not compiled (see ggml_cuda_fattn_mma_f16_fused_kernel_pick).
++    return type == GGML_TYPE_Q8_0;
+ }
+ // Pipelined fused staging: two half-chunks in two slots, same total bytes as one chunk slot (smem and alloc predictor unchanged).
+ // The half-chunk row must be whole blocks and 16 B aligned: 8 B cp.async staging (q8_0/q4_0) measured slower than the wait it hides.
+@@ -89,7 +91,9 @@
+     constexpr int preload = 64;
+     GGML_UNUSED(i_sup);
+     GGML_UNUSED(indices);
++#ifdef CP_ASYNC_AVAILABLE
+     const unsigned int stage_32 = ggml_cuda_cvta_generic_to_shared(stage);
++#endif // CP_ASYNC_AVAILABLE: without it the helper is NO_DEVICE_CODE and traps at runtime (sm75)
+ #pragma unroll
+     for (int c = threadIdx.y*warp_size + threadIdx.x; c < I*units_per_row; c += nwarps*warp_size) {
+         const int i = c / units_per_row;
+@@ -105,11 +109,21 @@
+         } else {
+             i_KV = k_VKQ_0 + i;
+         }
++#ifdef CP_ASYNC_AVAILABLE
+         if constexpr (copy_bytes == 16) {
+             cp_async_cg_16<preload>(stage_32 + c*sizeof(uint4), KV + i_KV*(stride_KV*4) + q*sizeof(uint4));
+         } else {
+             cp_async_ca_8(stage_32 + c*sizeof(uint2), KV + i_KV*(stride_KV*4) + q*sizeof(uint2));
+         }
++#else
++        // Turing (no cp.async, nstages == 0): plain loads through registers; the caller's __syncthreads publishes them.
++        GGML_UNUSED(preload);
++        if constexpr (copy_bytes == 16) {
++            *(uint4 *) (stage + c*sizeof(uint4)) = *(const uint4 *) (KV + i_KV*(stride_KV*4) + q*sizeof(uint4));
++        } else {
++            *(uint2 *) (stage + c*sizeof(uint2)) = *(const uint2 *) (KV + i_KV*(stride_KV*4) + q*sizeof(uint2));
++        }
++#endif // CP_ASYNC_AVAILABLE
+     }
+ }
+ 
+diff -ru a/ggml/src/ggml-cuda/fattn-mma-f16.cuh b/ggml/src/ggml-cuda/fattn-mma-f16.cuh
+--- a/ggml/src/ggml-cuda/fattn-mma-f16.cuh
++++ b/ggml/src/ggml-cuda/fattn-mma-f16.cuh
+@@ -578,8 +578,8 @@
+     // Pipelined fused staging eligibility, see ggml_cuda_fattn_mma_fused_stage_pipelined.
+     constexpr int  block_bytes_K = ggml_cuda_fattn_mma_fused_block_bytes(fused_K);
+     constexpr int  block_bytes_V = ggml_cuda_fattn_mma_fused_block_bytes(fused_V);
+-    constexpr bool pipe_K = nstages <= 1 && q_K && ggml_cuda_fattn_mma_fused_stage_pipelined<nbatch_K2, block_bytes_K>();
+-    constexpr bool pipe_V = nstages <= 1 && q_V && ggml_cuda_fattn_mma_fused_stage_pipelined<nbatch_V2, block_bytes_V>();
++    constexpr bool pipe_K = nstages == 1 && q_K && ggml_cuda_fattn_mma_fused_stage_pipelined<nbatch_K2, block_bytes_K>();
++    constexpr bool pipe_V = nstages == 1 && q_V && ggml_cuda_fattn_mma_fused_stage_pipelined<nbatch_V2, block_bytes_V>();
+     int kh = 0, vh = 0; // staged half-chunk counters (slot parity), K and V side
+     GGML_UNUSED_VARS(kh, vh);
+ 
+@@ -662,7 +662,9 @@
+                 } else {
+                     fattn_fused_load<warp_size, fused_K, nwarps, nbatch_fa, 2*nbatch_K2, stride_tile_K, use_sparse, true, swz>::stage(
+                         (const char *) K_h2 + (k0_start/16) * block_bytes_K, stage, stride_K, k_VKQ_0, k_VKQ_sup, indices);
+-                    cp_async_wait_all();
++                    if constexpr (nstages == 1) {
++                        cp_async_wait_all(); // Turing (nstages == 0) staged with plain loads
++                    }
+                     __syncthreads(); // The staged bytes are read by other threads' dequant below.
+                     fattn_fused_load<warp_size, fused_K, nwarps, nbatch_fa, 2*nbatch_K2, stride_tile_K, use_sparse, true, swz>::dequant(stage, tile_K);
+                 }
+@@ -1062,7 +1064,9 @@
+                 } else {
+                     fattn_fused_load<warp_size, fused_V, nwarps, nbatch_fa, 2*nbatch_V2, stride_tile_V, use_sparse, true, swz>::stage(
+                         (const char *) V_h2 + (i0_start/32) * block_bytes_V, stage, stride_V, k_VKQ_0, k_VKQ_sup, indices);
+-                    cp_async_wait_all();
++                    if constexpr (nstages == 1) {
++                        cp_async_wait_all(); // Turing (nstages == 0) staged with plain loads
++                    }
+                     __syncthreads(); // Staged bytes visible to the dequant below; K tile reads complete before its overwrite.
+                     fattn_fused_load<warp_size, fused_V, nwarps, nbatch_fa, 2*nbatch_V2, stride_tile_V, use_sparse, true, swz>::dequant(stage, tile_V);
+                 }
+@@ -1364,8 +1368,15 @@
+     // The fused dequant requires cp.async (cc >= Ampere); the dispatch instantiates the fused template args on every compile
+     // pass, so this clamp (forwarded to iter) keeps them out of builds without cp.async (sub-Ampere, HIP).
+     constexpr bool fused_chunked = DKQ == 512 && DV == 512;
+-    constexpr int  fused_K_eff = (nstages > 1 || (nstages == 1 && (fused_chunked || use_sparse))) ? fused_K : FATTN_MMA_FUSED_NONE;
+-    constexpr int  fused_V_eff = (nstages > 1 || (nstages == 1 && (fused_chunked || use_sparse))) ? fused_V : FATTN_MMA_FUSED_NONE;
++#if defined(TURING_MMA_AVAILABLE) && !defined(CP_ASYNC_AVAILABLE)
++    // Turing has no cp.async (nstages == 0): the dense DKQ=DV=256 gqa-8 cells stage the raw rows with plain loads
++    // into the same linear area and dequantize per chunk; must match the host gate (fused_q_supported, turing_sync).
++    constexpr bool fused_sync = nstages == 0 && !use_sparse && !use_logit_softcap && DKQ == 256 && DV == 256 && ncols2 == 8;
++#else
++    constexpr bool fused_sync = false;
++#endif // defined(TURING_MMA_AVAILABLE) && !defined(CP_ASYNC_AVAILABLE)
++    constexpr int  fused_K_eff = (nstages > 1 || (nstages == 1 && (fused_chunked || use_sparse)) || fused_sync) ? fused_K : FATTN_MMA_FUSED_NONE;
++    constexpr int  fused_V_eff = (nstages > 1 || (nstages == 1 && (fused_chunked || use_sparse)) || fused_sync) ? fused_V : FATTN_MMA_FUSED_NONE;
+     constexpr bool q_K         = fused_K_eff != FATTN_MMA_FUSED_NONE;
+ 
+     T_B_KQ    Q_B[(Q_in_reg ? DKQp/(2*T_B_KQ::J) : 1)];
+@@ -2242,11 +2253,19 @@
+     // blocks/SM, and an unpinned grid moves the stream-K seams (partial-combine order) at the sparse-512 cells.
+     // The dense arms must stay exclusive with the sparse one: a sparse op's nstages would otherwise satisfy the
+     // 256 (>1 host value) or 512 (==1) dense clause and bypass the sparse restriction.
+-    const bool fused_mode_ok = use_sparse
++    // RTX 8000 build: fused only on Turing (no cp.async, host nstages == 0), dense DKQ=DV=256 gqa-8 softcap-free cells, the
++    // exact scope of fused_sync in process_tile and of the kernel instances picked in case(). The cp.async arms of the PR are
++    // kept below for reference but disabled: this build compiles sm_75 only and instantiates no other fused cells.
++    const int  cc          = ggml_cuda_info().devices[ggml_cuda_get_device()].cc;
++    const bool turing_sync = GGML_CUDA_CC_IS_NVIDIA(cc) && turing_mma_available(cc) && !cp_async_available(cc) &&
++        !use_sparse && nstages == 0 && DKQ == 256 && DV == 256 && ncols2 == 8 && !use_logit_softcap;
++    const bool fused_mode_pr = use_sparse
+         ? (ncols2 == 8 && nstages > 0 && DKQ == DV && (DKQ == 256 || DKQ == 512))
+         : (DKQ == DV && (DKQ == 512
+             ? (ncols2 == 8 && nstages == 1)
+             : (DKQ == 128 || DKQ == 256) && nstages > 1 && (ncols2 == 8 || !use_logit_softcap))); // nstages > 1 excludes ncols2 = 1
++    GGML_UNUSED(fused_mode_pr);
++    const bool fused_mode_ok = turing_sync;
+     // Per-side staging alignment (see cp_async_ca_8): 16 B generally; 8 B at DKQ=DV=128 (136/72 B rows).
+     auto align_req_of = [](const ggml_type type, const int D) {
+         const int rb = (D/32) * ggml_cuda_fattn_mma_fused_block_bytes(ggml_cuda_fattn_mma_fused_type_from_ggml(type));
+@@ -2272,36 +2291,15 @@
+       flash_attn_ext_f16<DKQ, DV, ncols1, ncols2, true, V_is_K_view, use_sparse, type_K, type_V, KQ, VQ> }
+ template <int DKQ, int DV, int ncols1, int ncols2, ggml_type type_K, ggml_type type_V, bool V_is_K_view, bool use_sparse>
+ static fattn_kernel_t ggml_cuda_fattn_mma_f16_fused_kernel_pick(const int fused_K, const int fused_V, const bool use_logit_softcap) {
+-    // Per-side q8_0/q4_0/f8_e4m3 dequant combinations (K x V), indexed by fused_K/V - 1; the softcap-free table serves
+-    // the sparse calls and the dense softcap-free ncols2 = 2/4 cells (see fused_q_supported).
++    // RTX 8000 build: only the q8_0/q8_0 pair is instantiated (fused_type_supported admits q8_0 only), with and without softcap
++    // at ncols2 = 8; the other cells would only add compile time.
++    GGML_ASSERT(fused_K == FATTN_MMA_FUSED_Q8_0 && fused_V == FATTN_MMA_FUSED_Q8_0);
+     if constexpr (use_sparse || ncols2 != 8) {
+         GGML_ASSERT(!use_logit_softcap); // callers only reach this table for softcap-free ops (see above)
+-        constexpr fattn_kernel_t fused_kernel_tab_nosc[3][3] = {
+-            { FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_Q8_0, FATTN_MMA_FUSED_Q8_0),
+-              FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_Q8_0, FATTN_MMA_FUSED_Q4_0),
+-              FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_Q8_0, FATTN_MMA_FUSED_F8_E4M3) },
+-            { FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_Q4_0, FATTN_MMA_FUSED_Q8_0),
+-              FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_Q4_0, FATTN_MMA_FUSED_Q4_0),
+-              FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_Q4_0, FATTN_MMA_FUSED_F8_E4M3) },
+-            { FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_F8_E4M3, FATTN_MMA_FUSED_Q8_0),
+-              FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_F8_E4M3, FATTN_MMA_FUSED_Q4_0),
+-              FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_F8_E4M3, FATTN_MMA_FUSED_F8_E4M3) },
+-        };
+-        return fused_kernel_tab_nosc[fused_K - 1][fused_V - 1];
++        return FATTN_MMA_FUSED_CASE(FATTN_MMA_FUSED_Q8_0, FATTN_MMA_FUSED_Q8_0);
+     } else {
+-        // Per-side q8_0/q4_0/f8_e4m3 dequant combinations (K x V x softcap), indexed by fused_K/V - 1.
+-        constexpr fattn_kernel_t fused_kernel_tab[3][3][2] = {
+-            { FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_Q8_0, FATTN_MMA_FUSED_Q8_0),
+-              FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_Q8_0, FATTN_MMA_FUSED_Q4_0),
+-              FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_Q8_0, FATTN_MMA_FUSED_F8_E4M3) },
+-            { FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_Q4_0, FATTN_MMA_FUSED_Q8_0),
+-              FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_Q4_0, FATTN_MMA_FUSED_Q4_0),
+-              FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_Q4_0, FATTN_MMA_FUSED_F8_E4M3) },
+-            { FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_F8_E4M3, FATTN_MMA_FUSED_Q8_0),
+-              FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_F8_E4M3, FATTN_MMA_FUSED_Q4_0),
+-              FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_F8_E4M3, FATTN_MMA_FUSED_F8_E4M3) },
+-        };
+-        return fused_kernel_tab[fused_K - 1][fused_V - 1][use_logit_softcap];
++        constexpr fattn_kernel_t fused_kernel_q8[2] = FATTN_MMA_FUSED_CASE_SC(FATTN_MMA_FUSED_Q8_0, FATTN_MMA_FUSED_Q8_0);
++        return fused_kernel_q8[use_logit_softcap];
+     }
+ }
+ #undef FATTN_MMA_FUSED_CASE
+@@ -2427,14 +2425,15 @@
+         // (gate-excluded cases — sparse at DKQ=128 — are deliberately ignored, see fused_q_supported)
+         const bool q_K = ggml_cuda_fattn_mma_fused_type_supported(K->type);
+         const bool q_V = ggml_cuda_fattn_mma_fused_type_supported(V->type);
++        // RTX 8000 build: the pin covers this build's fused scope only (Turing, dense DKQ=DV=256, no softcap), so a full
++        // test-backend-ops run with =2 aborts exactly when one of those ops misses the fused kernel.
+         if (ggml_cuda_fattn_mma_f16_fused_q_switch() == 2 && !fused_q && q_K && q_V &&
+-                (!use_sparse || DKQ == 256 || DKQ == 512)) {
++                DKQ == 256 && !use_sparse && logit_softcap == 0.0f) {
+             GGML_ABORT("GGML_CUDA_FATTN_MMA_FUSED=2 but the fused dequant path does not apply");
+         }
+     }
+     if (fused_q) {
+-        if constexpr ((DKQ == 128 || DKQ == 256 || DKQ == 512) && DV == DKQ &&
+-                (ncols2 == 8 || (ncols2 > 1 && (DKQ == 128 || DKQ == 256)))) { // mirrors fused_mode_ok's dense scope
++        if constexpr (DKQ == 256 && DV == 256 && ncols2 == 8) { // mirrors fused_mode_ok (turing_sync) of this build
+             // One linear staging area is reused by the K and V loads in turn, sized by whichever side needs more bytes:
+             // the full row at DKQ=DV=256, one chunk (nbatch_K2/V2 values) at 512 and the sparse kernels.
+             const size_t nbytes_stage_K = nbatch_fa * (nbatch_K2/16) * ggml_cuda_fattn_mma_fused_block_bytes(fused_K);
