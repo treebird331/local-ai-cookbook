@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22
+
+- New recipe `quadro-rtx-8000/muse-glimmer-1.5-30b-iq4xs-llamacpp`: Muse Glimmer 1.5 30B IQ4_XS on unpatched llama.cpp b13489 with the DFlash drafter and text reuse, vision, 1,048,576-token context. 100.1 tok/s on the four chat tasks (32.7 without drafting); 75.0 (32.4) with two questions about 32K-token documents added. It is the current RTX 8000 model; the Qwen4 recipe stays and is still faster.
+- Its `EVALUATION.md` has the quant screen, the drafting tests, depth to 1,046,000 tokens, and ExLlamaV3, ik_llama.cpp and vLLM on the same card.
+- `make-template.py` in the recipe: with llama.cpp b13489 and the stock template, asking this model for no thinking gives the most thinking.
+
 ## 2026-12-13
 
 - Quadro RTX 8000 Qwen4 recipe updated to the settled configuration (option C): llama.cpp master `m42db93ea2bf0` with four local patches (fused-Q copy route with a column cap, in the recipe folder), q8_0 KV, ngram-mod 24/48/96 + MTP draft 1 + `-bs`, 655,360-token context (compaction at 400,000 tokens). Decode geo 167.1 tok/s (5 reps), prefill 1,917 tok/s at 256K and 1,466 tok/s cold at 600K, VRAM peak 47,352 MiB with a 599,470-token prompt and a 2048x2048 image. The 2026-12-04 b12973/f16 configuration remains in the evaluation pages as the earlier baseline; the q8_0 study and the sizing-estimate correction are in the EVALUATION appendix.

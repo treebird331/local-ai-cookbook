@@ -5,14 +5,15 @@ are in [../hardware/quadro-rtx-8000.md](../hardware/quadro-rtx-8000.md); how the
 
 | Model | Type | Runtime | Headline result | Recipe |
 |---|---|---|---|---|
-| Qwen4-35B-A3B UD-Q5_K_XL + n-gram + MTP | LLM with vision, 304K context | llama.cpp, mainline CUDA image built for sm_75 | 142 tok/s decode (1.82x with n-gram + MTP speculation), 304K context (2026-12-04) | [qwen4-35b-a3b-q5-llamacpp](qwen4-35b-a3b-q5-llamacpp/README.md), current model |
+| Muse Glimmer 1.5 30B IQ4_XS + DFlash + text reuse | LLM with vision, 1M context | llama.cpp release b13489 built for sm_75, no patches | 100 tok/s decode on the four chat tasks (3.1x with drafting), about 775 tok/s prefill at 32K (2026-12-22) | [muse-glimmer-1.5-30b-iq4xs-llamacpp](muse-glimmer-1.5-30b-iq4xs-llamacpp/README.md), current model |
+| Qwen4-35B-A3B UD-Q5_K_XL + n-gram + MTP | LLM with vision, 640K context | llama.cpp master built for sm_75, local patches | 167 tok/s decode (2.06x with n-gram + MTP speculation), 640K context (2026-12-13) | [qwen4-35b-a3b-q5-llamacpp](qwen4-35b-a3b-q5-llamacpp/README.md), current until 2026-12-22 |
 | Inkling-2-Mini UD-Q4_K_M + DSpark | LLM with vision, 262K context | llama.cpp, Unsloth fork, built for sm_75 | 72.4 tok/s decode (geometric mean of four workloads), 1,308 tok/s prefill at 32K (2026-11-26) | [inkling-2-mini-q4-llamacpp](inkling-2-mini-q4-llamacpp/README.md), retired 2026-12-04 (reference) |
 | Qwen3.8-27B UD-Q6_K_XL + MTP | LLM with vision, 262K context | llama.cpp, mainline CUDA image | 68.4 tok/s decode (geometric mean of four workloads), 590 tok/s prefill at 32K (2026-11-14) | [qwen3.8-27b-q6-llamacpp](qwen3.8-27b-q6-llamacpp/README.md), retired 2026-12-04 (reference) |
 | Qwen-Image-2.1 | image generation and editing | ComfyUI, bf16 weights in FP16, INT8 attention | turbo 2048x1152 21 s, full 2528x1696 211 s (2026-11-15) | [qwen-image-2.1](qwen-image-2.1/README.md) |
 | MiniMax-H3-Image | image generation and editing | ComfyUI, INT8 weights in FP32, two-step | 4 MP 17-20 + 26-27 s, 16 MP 17-23 + 89-91 s (2026-11-15) | [minimax-h3-image](minimax-h3-image/README.md) |
 | MiniMax-H3 video | video with sound | ComfyUI, INT8 weights and INT8 attention, two-step | 864x480 5 s 11 + 59 s; 1344x768 5 s 10 + 177 s (2026-11-15) | [minimax-h3-video](minimax-h3-video/README.md) |
 
-## Notes for all five
+## Notes for all
 
 - One model at a time: stop the running workload before starting another one. While it was in service, Inkling-2-Mini was the one I kept loaded; the others took the card for a job and gave it back.
 - Servers bind to `127.0.0.1` and have no authentication.
