@@ -2,7 +2,7 @@
 
 Qwen4-35B-A3B (Qwen; a 35B mixture-of-experts model with about 3B active parameters, vision, 1,048,576-token native context) at the Unsloth dynamic Q5_K_XL quantisation,
 served by `llama-server` from llama.cpp master with four local patches (a fused-Q copy route for quantized KV on Turing, with a column cap), built for Turing (sm_75) only, with n-gram plus the model's own MTP head as speculative decoding, a vision projector and a 655,360-token (640K)
-context on one 48 GB card. Status: final for this machine (updated 2026-12-13). It was the daily-driver LLM on the author's RTX 8000 from 2026-12-04 to 2026-12-22 (311,296 context on mainline b12973 until 2026-12-13); [Muse Glimmer 1.5 30B](../muse-glimmer-1.5-30b-iq4xs-llamacpp/README.md) replaced it, although Qwen4 is faster; the December A/B behind every setting is in [EVALUATION.md](EVALUATION.md).
+context on one 48 GB card. Status: final for this machine (updated 2026-12-13). It is the default LLM on the author's RTX 8000 (2026-12-04 to 2026-12-22, on mainline b12973 with 311,296 context until 2026-12-13, and again since 2026-12-23). [Muse Glimmer 1.5 30B](../muse-glimmer-1.5-30b-iq4xs-llamacpp/README.md) and [Mistral 5 Nano](../mistral-5-nano-mxfp4-llamacpp/README.md) took its place for two days; on 2026-12-23 all three passed the same agent tasks and Qwen4 was the fastest on each; the December A/B behind every setting is in [EVALUATION.md](EVALUATION.md).
 The full A/B behind every setting is in [EVALUATION.md](EVALUATION.md); the model against every other local model I ran is in [../../comparisons/local-llm-comparison.md](../../comparisons/local-llm-comparison.md).
 
 | Result (RTX 8000, settled configuration 2026-12-13 unless labelled; one slot, see Expected results) | Value |

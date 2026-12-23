@@ -2,7 +2,7 @@
 
 Muse Glimmer 1.5 30B (Meta; a dense 30B model with vision and a 1,048,576-token native context) as a 4-bit IQ4_XS GGUF,
 served by `llama-server` from the unpatched llama.cpp release b13489, built for Turing (sm_75) only, with Meta's DFlash drafter plus text reuse as speculative decoding,
-a vision projector and the full 1,048,576-token context on one 48 GB card. Status: the current LLM on my RTX 8000 since 2026-12-22. [Qwen4-35B-A3B](../qwen4-35b-a3b-q5-llamacpp/README.md) on the same card is still faster: 167 against 100 tok/s on the same four chat tasks, and about 2,460 against 775 tok/s prefill at 32K.
+a vision projector and the full 1,048,576-token context on one 48 GB card. Status: my RTX 8000's default from 2026-12-22 to 2026-12-23, now installed as an alternative. The default is [Qwen4-35B-A3B](../qwen4-35b-a3b-q5-llamacpp/README.md), which is faster: 167 against 100 tok/s on the same four chat tasks, and about 2,460 against 775 tok/s prefill at 32K.
 How every setting was chosen: [EVALUATION.md](EVALUATION.md). Against the other local models I ran: [../../comparisons/local-llm-comparison.md](../../comparisons/local-llm-comparison.md).
 
 | Result (RTX 8000, 2026-12-22, one slot) | Value |

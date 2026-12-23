@@ -4,7 +4,7 @@
 
 Purpose: compare every local LLM this box has run on the same metrics, so a new model can be judged against them. Read How to compare first: most columns only compare inside one harness.
 The box: i7-12700F, 32 GB RAM, one PCIe slot holding an Arc B70 32 GB OR a Quadro RTX 8000 48 GB (swapped by hand).
-Live default since 2026-12-22: Muse Glimmer 1.5 30B IQ4_XS on the RTX 8000 (2026-12-04 to 12-22: Qwen4-35B-A3B UD-Q5_K_XL).
+Live default: Qwen4-35B-A3B UD-Q5_K_XL on the RTX 8000 (2026-12-04 to 12-22 and again since 2026-12-23). In between: Muse Glimmer 1.5 30B IQ4_XS (2026-12-22 to 12-23) and, for about two hours on 2026-12-23, Mistral 5 Nano. Both stay installed as alternatives.
 Inkling-2-Mini and Qwen3.8-27B are retired from this box on 2026-12-04 (recipes kept in the public cookbook). I decided on 2026-12-04 to remove both from the system after verifying their recipes; their numbers stay here.
 
 Conventions:
@@ -49,8 +49,9 @@ Cells are one value each. "(Q6)" = measured on the Qwen4 UD-Q6_K_XL run because 
 
 | Model | Card / engine + build | Decode no spec (geo tok/s) | Decode production spec (geo tok/s) | Prefill 32K tok/s | Decode at 128K tok/s | Decode at ~255K tok/s | Hermes bench median wall s (score, effort, runs) | agent-hard / agent-main | VRAM peak MiB at served ctx | Served ctx | Max ctx that loads | Load s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Muse Glimmer 1.5 30B IQ4_XS + DFlash** (RTX, 2026-12-22 →) | RTX 8000; llama.cpp mainline b13489 sm75; f16 KV, `-ub 4096` | 32.7 | 100.1 (DFlash 15, probabilistic + ngram-simple 12/48) | 774 | 28.7 (no drafting) | 25.3 (no drafting, 256K) | 32.5 (100, low, 3 runs) | 14/14 at 24.9 s/task; 33/33 at 40.9 s/task | 42,696 (41,934 idle; 419,973-token prompt + image) | 1,048,576 (compaction at 400,000 tokens) | 1,048,576 (model native max) | 13 |
-| **Qwen4-35B-A3B UD-Q5_K_XL** (RTX, 2026-12-04 → 12-22; option C 2026-12-13) | RTX 8000; llama.cpp master m42db93ea2bf0 + fusedcap patches 01-04 sm75; q8_0 KV, `-ub 4096` | 81.2 (was 77.5 on b12973) | 167.1 (ngram-mod 24/48/96 + MTP draft 1 + -bs; was 142.5) | 2,463 (tune ctx; was 2,226) | 79.9 (pooled C1 q8cap) | 71.0 (pooled C1 q8cap @256K); 54.1 @635K (c704) | 29.3 (100, low, 3 runs; b12973 era — not re-run on settled config) | 14/14 at 7.9 s/task; 33/33 at 4.9 s/task (b12973 era) | 47,352 (46,616 idle; at 655,360 with 599,470-token prompt + image; was 46,292 at 311,296) | 655,360 (was 311,296; compaction at 400,000 tokens, 0.6103515625) | 655,360 served (720,896 OOMs; 688,128 text-only 906 MiB free) | 20.0 (at 311,296; not recorded at 655,360) |
+| **Qwen4-35B-A3B UD-Q5_K_XL** (RTX, 2026-12-04 → 12-22 and 2026-12-23 →; option C 2026-12-13) | RTX 8000; llama.cpp master m42db93ea2bf0 + fusedcap patches 01-04 sm75; q8_0 KV, `-ub 4096` | 81.2 (was 77.5 on b12973) | 167.1 (ngram-mod 24/48/96 + MTP draft 1 + -bs; was 142.5) | 2,463 (tune ctx; was 2,226) | 79.9 (pooled C1 q8cap) | 71.0 (pooled C1 q8cap @256K); 54.1 @635K (c704) | 28.2 low / 38.0 high (100, 3 runs each, 2026-12-23) | 14/14 at 6.9 s/task; 33/33 at 4.3 s/task (2026-12-23) | 47,352 (46,616 idle; at 655,360 with 599,470-token prompt + image; was 46,292 at 311,296) | 655,360 (was 311,296; compaction at 400,000 tokens, 0.6103515625) | 655,360 served (720,896 OOMs; 688,128 text-only 906 MiB free) | 20.0 (at 311,296; not recorded at 655,360) |
+| **Muse Glimmer 1.5 30B IQ4_XS + DFlash** (RTX, 2026-12-22 → 12-23) | RTX 8000; llama.cpp mainline b13489 sm75; f16 KV, `-ub 4096` | 32.7 | 100.1 (DFlash 15, probabilistic + ngram-simple 12/48) | 774 | 28.7 (no drafting) | 25.3 (no drafting, 256K) | 32.9 low / 62.5 high (100, 3 runs each, 2026-12-23) | 14/14 at 24.9 s/task; 33/33 at 40.9 s/task | 42,696 (41,934 idle; 419,973-token prompt + image) | 1,048,576 (compaction at 400,000 tokens) | 1,048,576 (model native max) | 13 |
+| **Mistral 5 Nano 95B MoE, MXFP4 experts** (RTX, tested 2026-12-23) | RTX 8000; llama.cpp mainline b13642 sm75; q8_0 KV, `-ub 2048`, 9 of 28 expert layers in system RAM | 51.4 (at 262,144 context) | 75.6 (text reuse 12/30 + MTP 2, probabilistic) | 788 (real document) | 51.7 (code, larger MTP head, 409,600 context) | not measured on ordinary text | 107.1 low / 149.7 high (100, 3 runs each) | 14/14 at 15.6 s/task; 33/33 at 12.9 s/task | 48,088 (278,369-token prompt, images) | 327,680 (compaction at 278,528 tokens) | 409,600 (largest tried; host RAM too tight) | 27 |
 | Inkling-2-Mini UD-Q4_K_M (RTX, 2026-11-26 → 12-04) | RTX 8000; Unsloth fork b12676 sm75; f16 KV, `-ub 4096` | 53.57 | 72.41 (DSpark n3) | 1,308.0 | 35.4 | 22.3 | 44.3 (100, medium, 5 runs) | 14/14 at 24.6 s/task; 33/33 at 17.3 s/task | 33,574 | 262,144 | 524,288 (36,162 MiB; largest tried) | 12.0 |
 | Qwen3.8-27B UD-Q6_K_XL (RTX, 2026-11-14 → 11-26) | RTX 8000; llama.cpp mainline CUDA `b1b770d90`; f16 KV | 20.6 | 68.38 (n-gram 24/48/64 + MTP 5, p-min 0.5) | 589.8 | 15.7 | 12.4 | 93.2 (100, medium, 2 solo runs) | not measured | 45,440 | 262,144 | 262,144 (model native max; larger not tried) | 34.0 (32.0 no spec) |
 | Qwen3.8-27B GPTQ-INT4 + MTP 3 (B70, until 2026-11-14) | Arc B70 32 GB; vLLM 0.27.2rc1.dev77 XPU; fp8 KV | not measured (MTP 3 always on) | 61.74† (prose, 1K depth, 1,024 tokens) | 1,374.6† (cold, 32K) | 40.39† (120K); 37.96† (130,003-token prompt) | not measured (max ctx 131,072) | 705.6 (score 0, repetition loop, 1 run; effort medium) | not measured | 32,610 (computed: telemetry max / 1,048,576) | 131,072 | 131,072 (130,003-token prompt answered; 133K rejected) | 185.2-187.1† |
@@ -58,6 +59,7 @@ Cells are one value each. "(Q6)" = measured on the Qwen4 UD-Q6_K_XL run because 
 | qwengine-b70 @35d8aab (github.com/CAMonett/qwengine-b70), Qwen4 NVFP4 + MTP (B70, tested, not adopted) | Arc B70 32 GB; qwengine-b70 native XPU | 121.74‡ | 159.79‡ (MTP) | 1,125.8‡ (cold, 27,923-token prompt; geo of cold 16K/64K 1,125.27) | not measured | 85.0‡ (238K prompt; prefill at 238K 880.8 tok/s) | not measured | not measured | 26.13 GiB (computed: 26,757 MiB) | 262,144 | not measured | 76-83 |
 
 Notes:
+- Three models, same tasks, same day (2026-12-23): Qwen4, Muse Glimmer 1.5 and Mistral 5 Nano passed every Hermes and agent-bench task, so these tasks do not rank them by quality. Qwen4 was fastest on each. Mistral 5 Nano beat Glimmer on the short agent tasks and took 2.4 to 3.3 times as long on the log analysis, with a wide spread (72 to 292 s at effort low). Glimmer's agent-bench values are from 2026-12-22.
 - Qwen4 Q5 decode at 128K and 255K: Q5 not measured; Q6 + n-gram/MTP 3, f16 KV, 2,048 decode tokens, thinking off (Source: Q4D/s5-kvdepth-UD-Q6_K_XL-f16-c262144, Q4D/s5c-kvdepth-UD-Q6_K_XL-f16-256k).
 - Qwen3.8 Q6 depth decode: tune.py ctx stage, 64 output tokens, speculation on but acceptance 0 on the filler prompt, so it reads like no-speculation decode.
 - Inkling decode at depth: no speculation, ub 4096 ctx sweep (Source: INK/s4-ctx-UD-Q4_K_M-ub4096). The `kvdepth` sweep at `-c 524288` gives 33.2 / 21.8 (see Decode and prefill by depth); the public cookbook figures 49.4 / 35.4 / 22.3 match the ub 4096 sweep.
@@ -314,7 +316,11 @@ One real Hermes task; score 100 = full marks. Wall s per run, generated tokens i
 
 | Model, quant | Speculation | Effort | Mode | Runs, wall s (generated tokens) | Median s | Score (median / min) | Decode / prefill tok/s (median) | Source |
 |---|---|---|---|---|---|---|---|---|
+| Mistral 5 Nano 95B MXFP4 | text reuse + MTP 2 | low | solo | 71.8 (2,687), 292.1 (9,233), 107.1 (4,734) | **107.1** | 100 / 100 | 60.3 / 704.1 | 2026-12-23 bench, effort low |
+| Mistral 5 Nano 95B MXFP4 | text reuse + MTP 2 | high | solo | 149.7 (6,544), 79.5 (3,343), 158.3 (6,847) | **149.7** | 100 / 100 | 61.7 / 695.9 | 2026-12-23 bench, effort high |
 | **Glimmer 1.5 IQ4_XS (production 2026-12-22)** | DFlash 15 + text reuse | low | solo | 32.5 (1,313), 32.9 (1,246), 32.4 (1,104) | **32.5** | 100 / 100 | 91.8 / n/a | 2026-12-22 bench, effort low |
+| Glimmer 1.5 IQ4_XS | DFlash 15 + text reuse | low | solo | 31.8 (1,117), 32.9 (1,245), 35.0 (1,387) | **32.9** | 100 / 100 | 93.0 / 775.1 | 2026-12-23 bench, effort low |
+| Glimmer 1.5 IQ4_XS | DFlash 15 + text reuse | high | solo | 54.7 (2,363), 63.2 (2,825), 62.5 (3,127) | **62.5** | 100 / 100 | 81.1 / 761.8 | 2026-12-23 bench, effort high |
 | Glimmer 1.5 IQ4_XS | DFlash 15 + text reuse | medium | solo | 44.4 (1,908), 43.3 (1,961), 50.8 (2,159) | 44.4 | 100 / 100 | 85.1 / n/a | 2026-12-22 bench, effort medium |
 | Glimmer 1.5 IQ4_XS | DFlash 15 + text reuse | high | solo | 72.3 (2,885), 51.6 (2,399), 51.5 (2,504) | 51.6 | 100 / 100 | 90.9 / n/a | 2026-12-22 bench, effort high |
 | Qwen4 UD-Q4_K_XL (bring-up) | none | not recorded | solo | 65.0 (3,575) | 65.0 | 100 / 100 | 75.3 / 2,310.8 | R/20261204T155117Z-bench-rtx-qwen4 |
@@ -323,6 +329,8 @@ One real Hermes task; score 100 = full marks. Wall s per run, generated tokens i
 | Qwen4 UD-Q6_K_XL, 5 runs pooled (the two rows above) | MTP 3 and MTP 2 | high | solo | 28.7, 41.8, 53.8, 56.9, 134.1 | 53.8 | 100 | not pooled | computed: median of the 5 runs |
 | Qwen4 UD-Q6_K_XL | n-gram + MTP 2 | low | solo | 54.1 (3,863), 46.1 (3,524), 29.4 (2,788) | 46.1 | 100 / 100 | 100.1 / 1,939.3 | R/20261204T184355Z-bench-rtx-qwen4-effort-low |
 | **Qwen4 UD-Q5_K_XL (production)** | n-gram + MTP 2 | low | solo | 38.5 (2,839), 29.3 (2,234), 28.4 (2,103) | **29.3** | 100 / 100 | 102.9 / 2,044.6 | R/20261204T200517Z-bench-rtx-qwen4-effort-low |
+| **Qwen4 UD-Q5_K_XL (current settings)** | n-gram 24/48/96 + MTP 1 | low | solo | 27.6 (1,744), 30.0 (2,376), 28.2 (1,935) | **28.2** | 100 / 100 | 103.6 / 2,381.0 | 2026-12-23 bench, effort low |
+| **Qwen4 UD-Q5_K_XL (current settings)** | n-gram 24/48/96 + MTP 1 | high | solo | 38.0 (2,359), 35.1 (2,681), 45.8 (3,086) | **38.0** | 100 / 100 | 102.2 / 2,311.0 | 2026-12-23 bench, effort high |
 | Inkling UD-Q4_K_M | DSpark n3 | row default (medium) | solo | 44.3 (2,230), 40.7 (1,992); 42.3 (1,907), 62.7 (3,360), 49.9 (2,556) | 44.3 (5 runs pooled) | 100 / 100 | 72.1 / 1,086.5 (first 2 runs); 69.0 / 1,073.8 (next 3) | R/20261204T173847Z-bench-rtx-inkling, R/20261204T184637Z-bench-rtx-inkling |
 | Inkling UD-Q4_K_M | DSpark n3 | medium (2026-11-26) | solo | 42.9 (1,889), 56.0 (2,737) | 49.5 | 100 / 100 | 65.0 / 990.9 | R/20261126T065405Z-bench-rtx-inkling |
 | Inkling NVFP4 | DSpark n5 | medium (2026-11-26) | solo | 63.9 (3,206), 84.0 (4,344) | 74.0 | 100 / 100 | 65.0 / 922.1 | R/20261126T065114Z-bench-rtx-inkling |
@@ -342,13 +350,15 @@ Notes:
 
 ### agent-bench s/task
 
-Thinking at the server default (Qwen4 and Glimmer high, Inkling medium). Mean wall s per task over completed tasks. Source: Q4D/s7-intel/agent-bench/*.json, Q4D/s7d-agent-UD-Q5_K_XL/*.json (summary.mean_wall_s).
+Thinking at the server default (Qwen4 and Glimmer high, Inkling medium). Mean wall s per task over completed tasks. Source: Q4D/s7-intel/agent-bench/*.json, Q4D/s7d-agent-UD-Q5_K_XL/*.json (summary.mean_wall_s). The Mistral 5 Nano row and the second Qwen4 Q5 row are from 2026-12-23, the Glimmer row from 2026-12-22.
 
 | Model | agent-hard (14) | agent-main (33) |
 |---|---|---|
+| Mistral 5 Nano 95B MXFP4 (2026-12-23) | 14/14 at 15.6 s/task | 33/33 at 12.9 s/task |
 | Qwen4 UD-Q6_K_XL | 14/14 at 6.8 s/task | 33/33 at 6.1 s/task |
 | **Glimmer 1.5 IQ4_XS (production 2026-12-22)** | 14/14 at 24.9 s/task | 33/33 at 40.9 s/task (median 18.9) |
-| **Qwen4 UD-Q5_K_XL (production → 2026-12-22)** | 14/14 at 7.9 s/task | 33/33 at 4.9 s/task |
+| Qwen4 UD-Q5_K_XL (2026-12-04, older settings) | 14/14 at 7.9 s/task | 33/33 at 4.9 s/task |
+| **Qwen4 UD-Q5_K_XL (current settings, 2026-12-23)** | 14/14 at 6.9 s/task | 33/33 at 4.3 s/task |
 | Inkling UD-Q4_K_M | 14/14 at 24.6 s/task | 33/33 at 17.3 s/task |
 | Qwen3.8 Q6 / Q5 / B70 GPTQ | not measured (11-14 runs fall in the broken-bench window) | not measured |
 
@@ -572,7 +582,7 @@ Other B70 rows (different harnesses, each its own protocol):
 
 - Qwen3.8 Q6 and Q5 (RTX): KLD / PPL, agent-main, agent-hard, decode with speculation off at depth.
 - Qwen3.8 GPTQ-INT4 (B70): decode with MTP off, agent-main / agent-hard, KLD, a passing Hermes bench run, effort of the bench run, anything past 131,072 tokens.
-- Qwen4 UD-Q5_K_XL (production): decode and prefill at 128K and 255K (only Q6 was run), needle recall beyond 256K (one 302,882-token request with an image passed on 2026-12-04), agent bench at effort low (it ran at the server default, high), Hermes bench at effort high.
+- Qwen4 UD-Q5_K_XL (production): decode and prefill at 128K and 255K (only Q6 was run), needle recall beyond 256K (one 302,882-token request with an image passed on 2026-12-04), agent bench at effort low (it ran at the server default, high).
 - Qwen4: cache probe at the compaction point (`cacheprobe.py`; `--cache-ram 8192` rests on arithmetic), prefill cost of `-ub 2048`, tau2-airline, an 8-task concurrency run, power draw.
 - Inkling: tau2-airline, Hermes bench at effort low, power draw, mainline load time.
 - All RTX models: tau2-airline.

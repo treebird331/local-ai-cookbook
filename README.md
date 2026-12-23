@@ -14,6 +14,7 @@ pinned versions, checksums, the exact commands, what I measured, and what I trie
 
 - **167 tok/s decode on a 2018 GPU.** Qwen4-35B-A3B on a Quadro RTX 8000, 2.06x the 81 tok/s without speculation (n-gram + MTP, geometric mean of four workloads), with a 640K-token context window checked for recall and image understanding at 599,470 tokens. [Recipe](quadro-rtx-8000/qwen4-35b-a3b-q5-llamacpp/README.md)
 - **A dense 30B model with a 1M-token context on one card.** Muse Glimmer 1.5 30B at 4 bits with DFlash drafting: 100 tok/s on four chat tasks, 3.1x the 33 tok/s without drafting (75 with long-document questions added), and a planted code found again at about 1,046,000 tokens. [Recipe](quadro-rtx-8000/muse-glimmer-1.5-30b-iq4xs-llamacpp/README.md)
+- **A 95B mixture-of-experts model on a 48 GB card.** Mistral 5 Nano with its original MXFP4 experts: 76 tok/s on four chat tasks and a 327,680-token context with vision, with a third of the expert layers in system RAM and the busiest experts cached on the GPU. [Recipe](quadro-rtx-8000/mistral-5-nano-mxfp4-llamacpp/README.md)
 - **3.3x from speculation tuning.** Qwen3.8-27B on the same card went from 20.6 to 68.4 tok/s decode with the full 262,144-token context. [Recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md)
 - **Qwen4 on the Arc Pro B70 too.** Qwen4-35B-A3B MLX 4-bit g32 + MTP on TensorFold (native XPU): 126 tok/s decode, 262,144-token context, 101 tok/s decode at 238K. [Recipe](arc-pro-b70/qwen4-35b-a3b-mlx-q4-tensorfold/README.md)
 - **Intel Arc Pro B70 with vLLM on XPU.** Qwen3.8-27B GPTQ-INT4 at 61.7 tok/s decode (1K depth) with a 131,072-token context. [Recipe](arc-pro-b70/qwen3.8-27b-gptq-int4-vllm/README.md)
@@ -48,8 +49,9 @@ Details per card: [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) (usable VRA
 
 | Model | Runtime | Headline result | Recipe |
 |---|---|---|---|
-| Muse Glimmer 1.5 30B IQ4_XS + DFlash + text reuse | llama.cpp, CUDA (sm_75 build, no patches) | 100 tok/s decode on the four chat tasks (3.1x with drafting), 75 with long-document questions added, 1M context, vision | [recipe](quadro-rtx-8000/muse-glimmer-1.5-30b-iq4xs-llamacpp/README.md), current model |
-| Qwen4-35B-A3B UD-Q5_K_XL + n-gram + MTP | llama.cpp, CUDA (sm_75 build, local fused-Q patches) | 167 tok/s decode (2.06x with n-gram + MTP speculation), 640K context | [recipe](quadro-rtx-8000/qwen4-35b-a3b-q5-llamacpp/README.md), current until 2026-12-22, still the fastest |
+| Muse Glimmer 1.5 30B IQ4_XS + DFlash + text reuse | llama.cpp, CUDA (sm_75 build, no patches) | 100 tok/s decode on the four chat tasks (3.1x with drafting), 75 with long-document questions added, 1M context, vision | [recipe](quadro-rtx-8000/muse-glimmer-1.5-30b-iq4xs-llamacpp/README.md), 2026-12-22 to 2026-12-23, installed as an alternative |
+| Qwen4-35B-A3B UD-Q5_K_XL + n-gram + MTP | llama.cpp, CUDA (sm_75 build, local fused-Q patches) | 167 tok/s decode (2.06x with n-gram + MTP speculation), 640K context | [recipe](quadro-rtx-8000/qwen4-35b-a3b-q5-llamacpp/README.md), current model |
+| Mistral 5 Nano 95B MoE, MXFP4 experts + text reuse + MTP | llama.cpp, CUDA (sm_75 build, no patches) | 76 tok/s decode on the four chat tasks, 788 tok/s prefill at 32K, 327,680 context, vision | [recipe](quadro-rtx-8000/mistral-5-nano-mxfp4-llamacpp/README.md), tested 2026-12-23, installed as an alternative |
 | Inkling-2-Mini UD-Q4_K_M + DSpark | llama.cpp (Unsloth fork), sm_75 | 72.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/inkling-2-mini-q4-llamacpp/README.md), retired 2026-12-04 (reference) |
 | Qwen3.8-27B UD-Q6_K_XL + MTP | llama.cpp, CUDA | 68.4 tok/s decode (four-workload geometric mean), 262K context | [recipe](quadro-rtx-8000/qwen3.8-27b-q6-llamacpp/README.md), retired 2026-12-04 (reference) |
 | Qwen-Image-2.1 | ComfyUI, bf16 in FP16, INT8 attention | turbo 2048x1152 in 21 s, full 2528x1696 in 211 s | [recipe](quadro-rtx-8000/qwen-image-2.1/README.md) |
@@ -67,7 +69,7 @@ The numbers on the two pages are not directly comparable (different quantisation
 | MiniMax-H3-Image | [INT8 in FP32](quadro-rtx-8000/minimax-h3-image/README.md) | [INT8](arc-pro-b70/minimax-h3-image/README.md) |
 | MiniMax-H3 video | [INT8 + INT8 attention, Sol VAE](quadro-rtx-8000/minimax-h3-video/README.md) | [INT8](arc-pro-b70/minimax-h3-video/README.md) |
 
-Only on the B70: Gemma-4-31B. Qwen4-35B-A3B runs on both cards (different builds). Only on the RTX 8000: Muse Glimmer 1.5, Inkling-2-Mini (retired 2026-12-04, reference).
+Only on the B70: Gemma-4-31B. Qwen4-35B-A3B runs on both cards (different builds). Only on the RTX 8000: Mistral 5 Nano, Muse Glimmer 1.5, Inkling-2-Mini (retired 2026-12-04, reference).
 
 ## Hermes add-ons
 

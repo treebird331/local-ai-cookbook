@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23
+
+- New recipe `quadro-rtx-8000/mistral-5-nano-mxfp4-llamacpp`: Mistral 5 Nano (95B mixture of experts) with its original MXFP4 experts on unpatched llama.cpp b13642: 9 of 28 expert layers in system RAM with a GPU expert cache, text reuse + MTP drafting, vision, 327,680-token context. 75.6 tok/s on the four chat tasks, 49.5 on a 32K-token document, 788 tok/s prefill at 32K. Its `EVALUATION.md` covers quant, expert placement, drafting, context and what failed.
+- Qwen4-35B-A3B is the default on the RTX 8000 again. All three models passed the same agent tasks that day and Qwen4 was fastest on each; `comparisons/local-llm-comparison.md` has the times, including Qwen4 on its current settings and all three at effort `high`.
+- Two measurement traps documented: CUDA can use 48,401 of the 49,152 MiB that `nvidia-smi` shows on this card, and a repeated test sentence overstates the prefill speed of a mixture-of-experts model.
+
 ## 2026-12-22
 
 - New recipe `quadro-rtx-8000/muse-glimmer-1.5-30b-iq4xs-llamacpp`: Muse Glimmer 1.5 30B IQ4_XS on unpatched llama.cpp b13489 with the DFlash drafter and text reuse, vision, 1,048,576-token context. 100.1 tok/s on the four chat tasks (32.7 without drafting); 75.0 (32.4) with two questions about 32K-token documents added. It is the current RTX 8000 model; the Qwen4 recipe stays and is still faster.
