@@ -2,6 +2,8 @@
 
 > Verified 2026-12-04. Result directories named below are local to the author and not published.
 
+**Other cards:** the RTX PRO 4500, RTX 5080 and two-card results of 2026-12-30 come from rented machines and are on their own page: [gpu-comparison-2026-12.md](gpu-comparison-2026-12.md).
+
 Purpose: compare every local LLM this box has run on the same metrics, so a new model can be judged against them. Read How to compare first: most columns only compare inside one harness.
 The box: i7-12700F, 32 GB RAM, one PCIe slot holding an Arc B70 32 GB OR a Quadro RTX 8000 48 GB (swapped by hand).
 Live default: Qwen4-35B-A3B UD-Q5_K_XL on the RTX 8000 (2026-12-04 to 12-22 and again since 2026-12-23). In between: Muse Glimmer 1.5 30B IQ4_XS (2026-12-22 to 12-23) and, for about two hours on 2026-12-23, Mistral 5 Nano. Both stay installed as alternatives.

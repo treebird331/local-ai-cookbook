@@ -12,6 +12,9 @@ pinned versions, checksums, the exact commands, what I measured, and what I trie
 
 ![Qwen4-35B-A3B decode on a Quadro RTX 8000: 78 tok/s without speculation, 142 with n-gram + MTP](assets/social-preview.png)
 
+- **Three models on one 32 GB, 200 W card, each at 370 to 690 tok/s.** RTX PRO 4500 Blackwell with Basalt: Qwen4-35B-A3B at 689 tok/s decode, Muse Glimmer 1.5 30B at 524, and the 95B Mistral 5 Nano at 372 with half of it in system RAM. Four short chat tasks with drafting, rented machines, 2026-12-30. [Recipes](rtx-pro-4500/README.md)
+- **What a 16 GB card can do instead.** The same three models on a GeForce RTX 5080, Glimmer squeezed to 3 bits, Qwen4 with part and Mistral with all of its experts in system RAM. [Recipes](rtx-5080/README.md)
+- **Which card for local models?** RTX PRO 4500, RTX 5080, Quadro RTX 8000 and two-card setups, the same tests on all of them: [comparison](comparisons/gpu-comparison-2026-12.md)
 - **167 tok/s decode on a 2018 GPU.** Qwen4-35B-A3B on a Quadro RTX 8000, 2.06x the 81 tok/s without speculation (n-gram + MTP, geometric mean of four workloads), with a 640K-token context window checked for recall and image understanding at 599,470 tokens. [Recipe](quadro-rtx-8000/qwen4-35b-a3b-q5-llamacpp/README.md)
 - **A dense 30B model with a 1M-token context on one card.** Muse Glimmer 1.5 30B at 4 bits with DFlash drafting: 100 tok/s on four chat tasks, 3.1x the 33 tok/s without drafting (75 with long-document questions added), and a planted code found again at about 1,046,000 tokens. [Recipe](quadro-rtx-8000/muse-glimmer-1.5-30b-iq4xs-llamacpp/README.md)
 - **A 95B mixture-of-experts model on a 48 GB card.** Mistral 5 Nano with its original MXFP4 experts: 76 tok/s on four chat tasks and a 327,680-token context with vision, with a third of the expert layers in system RAM and the busiest experts cached on the GPU. [Recipe](quadro-rtx-8000/mistral-5-nano-mxfp4-llamacpp/README.md)
@@ -29,10 +32,28 @@ pinned versions, checksums, the exact commands, what I measured, and what I trie
 | GPU | one PCIe slot, one card at a time, swapped by hand: Intel Arc Pro B70 32 GB or NVIDIA Quadro RTX 8000 48 GB. Each recipe says which card it was made on. |
 | OS | Ubuntu 26.04, Linux 7.0.0-43 (`xe` driver with the B70, NVIDIA driver 580.178.04 with the RTX 8000), Docker 29 |
 
+The RTX PRO 4500 and RTX 5080 recipes were measured on **rented machines** on 2026-12-30, not in this PC: [hardware/rtx-pro-4500.md](hardware/rtx-pro-4500.md), [hardware/rtx-5080.md](hardware/rtx-5080.md).
+
 Details per card: [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) (usable VRAM 30.3 GiB, the spill-to-RAM hazard) and
 [hardware/quadro-rtx-8000.md](hardware/quadro-rtx-8000.md) (driver 580 and Secure Boot, the container toolkit, Turing limits, 47.27 GiB visible).
 
 ## Index by card
+
+### NVIDIA RTX PRO 4500 Blackwell 32 GB ([card page](rtx-pro-4500/README.md))
+
+| Model | Runtime | Headline result | Recipe |
+|---|---|---|---|
+| Qwen4-35B-A3B NVFP4 + DFlash 2 | Basalt, prebuilt | 689 tok/s decode on the four chat tasks (3.1x with drafting), 20,525 tok/s prefill at 32K, 655,360 context, vision | [recipe](rtx-pro-4500/qwen4-35b-a3b-nvfp4-basalt/README.md), rented card, 2026-12-30 |
+| Mistral 5 Nano 95B MoE, MXFP4 experts + MTP | Basalt, prebuilt | 372 tok/s decode (2.4x with drafting), 10,599 tok/s prefill at 32K, 327,680 context, vision, about half the model in system RAM | [recipe](rtx-pro-4500/mistral-5-nano-mxfp4-basalt/README.md), rented card, 2026-12-30 |
+| Muse Glimmer 1.5 30B NVFP4 + DFlash 2 | Basalt, prebuilt | 524 tok/s decode (10x with drafting), 6,711 tok/s prefill at 32K, 1M context, vision | [recipe](rtx-pro-4500/muse-glimmer-1.5-30b-nvfp4-basalt/README.md), rented card, 2026-12-30 |
+
+### NVIDIA GeForce RTX 5080 16 GB ([card page](rtx-5080/README.md))
+
+| Model | Runtime | Headline result | Recipe |
+|---|---|---|---|
+| Qwen4-35B-A3B NVFP4 + DFlash 2 | Basalt, prebuilt, part of the experts in system RAM | 669 tok/s decode on the four chat tasks, 22,573 tok/s prefill at 32K, 327,680 context, vision | [recipe](rtx-5080/qwen4-35b-a3b-nvfp4-basalt/README.md), rented card, 2026-12-30 |
+| Mistral 5 Nano 95B MoE, MXFP4 experts + MTP | Basalt, prebuilt, all experts in system RAM | 258 tok/s decode, 11,662 tok/s prefill at 32K, 327,680 context, vision; needs 64 GB of RAM almost to itself | [recipe](rtx-5080/mistral-5-nano-mxfp4-basalt/README.md), rented card, 2026-12-30 |
+| Muse Glimmer 1.5 30B STQ 3.0 bpw + DFlash 2 | Basalt, prebuilt | 588 tok/s decode, 4,158 tok/s prefill at 32K, 327,680 context, vision | [recipe](rtx-5080/muse-glimmer-1.5-30b-stq3-basalt/README.md), rented card, 2026-12-30 |
 
 ### Intel Arc Pro B70 32 GB ([card page](arc-pro-b70/README.md))
 
@@ -58,9 +79,11 @@ Details per card: [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) (usable VRA
 | MiniMax-H3-Image | ComfyUI, INT8 in FP32, two-step | 4 MP in 26-27 s after 17-20 s encode, 16 MP in 89-91 s | [recipe](quadro-rtx-8000/minimax-h3-image/README.md) |
 | MiniMax-H3 video | ComfyUI, INT8 attention, two-step | 5 s clip with sound at 864x480 in about 70 s, at 1344x768 in about 3 min | [recipe](quadro-rtx-8000/minimax-h3-video/README.md) |
 
-### Same model, both cards
+### Same model, several cards
 
-The numbers on the two pages are not directly comparable (different quantisation, runtime, flags and measurement dates); each page says what it measured.
+Qwen4, Muse Glimmer 1.5 and Mistral 5 Nano on every NVIDIA card here, with the same tests: [comparisons/gpu-comparison-2026-12.md](comparisons/gpu-comparison-2026-12.md).
+
+Older recipes on both of my own cards. The numbers on the two pages are not directly comparable (different quantisation, runtime, flags and measurement dates); each page says what it measured.
 
 | Model | Quadro RTX 8000 | Arc Pro B70 |
 |---|---|---|
@@ -69,7 +92,7 @@ The numbers on the two pages are not directly comparable (different quantisation
 | MiniMax-H3-Image | [INT8 in FP32](quadro-rtx-8000/minimax-h3-image/README.md) | [INT8](arc-pro-b70/minimax-h3-image/README.md) |
 | MiniMax-H3 video | [INT8 + INT8 attention, Sol VAE](quadro-rtx-8000/minimax-h3-video/README.md) | [INT8](arc-pro-b70/minimax-h3-video/README.md) |
 
-Only on the B70: Gemma-4-31B. Qwen4-35B-A3B runs on both cards (different builds). Only on the RTX 8000: Mistral 5 Nano, Muse Glimmer 1.5, Inkling-2-Mini (retired 2026-12-04, reference).
+Only on the B70: Gemma-4-31B. Qwen4-35B-A3B runs on both cards (different builds). Only on the RTX 8000 of the two: Mistral 5 Nano, Muse Glimmer 1.5, Inkling-2-Mini (retired 2026-12-04, reference).
 
 ## Hermes add-ons
 
@@ -120,7 +143,7 @@ I run these models on my own server; recipes and supporting files were written w
 
 ## Disclaimer
 
-Results come from one machine at the dates given. Nothing here is warranted; you run it at your own risk, including the risk of a wedged GPU
+Results come from my own machine, or from the rented machines a recipe names, at the dates given. Nothing here is warranted; you run it at your own risk, including the risk of a wedged GPU
 or a machine that runs out of memory. Servers in these recipes have no authentication and must stay on loopback.
 
 ## Checks

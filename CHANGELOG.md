@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30
+
+- New card: RTX PRO 4500 Blackwell 32 GB, with recipes for Qwen4-35B-A3B (NVFP4), Mistral 5 Nano (MXFP4) and Muse Glimmer 1.5 (NVFP4) on the prebuilt Basalt engine. 689, 372 and 524 tok/s on the four chat tasks.
+- New card: GeForce RTX 5080 16 GB, with recipes for the same three models. Glimmer uses a community 3-bit file; Qwen4 and Mistral use the same files as on the PRO 4500, with part (Qwen4) or all (Mistral) of the experts in system RAM.
+- Both were measured on rented machines in one night, not in my own PC. `METHODOLOGY.md` has a section on how, and its limits.
+- New comparison `comparisons/gpu-comparison-2026-12.md`: those two cards, my Quadro RTX 8000 and two-card setups, with llama.cpp and the fastest engine side by side.
+- New page `runtimes/basalt`: one installer and the client settings for all six recipes, and two measuring traps. The main one: with `--prompt-cache 0`, Basalt reads the whole prompt again when it closes the model's thinking, which can make long chats look up to seven times slower than they are.
+
 ## 2026-12-23
 
 - New recipe `quadro-rtx-8000/mistral-5-nano-mxfp4-llamacpp`: Mistral 5 Nano (95B mixture of experts) with its original MXFP4 experts on unpatched llama.cpp b13642: 9 of 28 expert layers in system RAM with a GPU expert cache, text reuse + MTP drafting, vision, 327,680-token context. 75.6 tok/s on the four chat tasks, 49.5 on a 32K-token document, 788 tok/s prefill at 32K. Its `EVALUATION.md` covers quant, expert placement, drafting, context and what failed.

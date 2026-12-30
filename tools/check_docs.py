@@ -32,11 +32,13 @@ REQUIRED_SECTIONS = [
     "## Sources and credits",
 ]
 
-CARD_DIRS = ["arc-pro-b70", "quadro-rtx-8000"]
+CARD_DIRS = ["arc-pro-b70", "quadro-rtx-8000", "rtx-pro-4500", "rtx-5080"]
 # Every card folder must hold these recipe folders (name, or None where that card has no such recipe).
 EXPECTED_RECIPES = {
     "arc-pro-b70": ["qwen3.8-27b-gptq-int4-vllm", "gemma-4-31b-q6-llamacpp-sycl", "qwen4-35b-a3b-mlx-q4-tensorfold", "qwen-image-2.1", "minimax-h3-image", "minimax-h3-video"],
     "quadro-rtx-8000": ["inkling-2-mini-q4-llamacpp", "qwen3.8-27b-q6-llamacpp", "qwen4-35b-a3b-q5-llamacpp", "muse-glimmer-1.5-30b-iq4xs-llamacpp", "mistral-5-nano-mxfp4-llamacpp", "qwen-image-2.1", "minimax-h3-image", "minimax-h3-video"],
+    "rtx-pro-4500": ["qwen4-35b-a3b-nvfp4-basalt", "mistral-5-nano-mxfp4-basalt", "muse-glimmer-1.5-30b-nvfp4-basalt"],
+    "rtx-5080": ["qwen4-35b-a3b-nvfp4-basalt", "mistral-5-nano-mxfp4-basalt", "muse-glimmer-1.5-30b-stq3-basalt"],
 }
 
 # Version strings that look like IPv4 but are not.

@@ -8,7 +8,7 @@ How the numbers in the recipes were measured. Every recipe states which of these
 |---|---|
 | Client side | every figure is timed by a client from outside the server (streamed chunks, wall clock). Server-reported counters are not used for results. |
 | Dated | every table names the date of the measurement. Where a day was not recorded, the table says so. |
-| One machine | all results come from one host, described in [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) and [hardware/quadro-rtx-8000.md](hardware/quadro-rtx-8000.md) (the two cards take turns in its single PCIe slot), unless a recipe names another host. They do not predict other hardware. |
+| One machine | all results come from one host, described in [hardware/arc-pro-b70.md](hardware/arc-pro-b70.md) and [hardware/quadro-rtx-8000.md](hardware/quadro-rtx-8000.md) (the two cards take turns in its single PCIe slot), unless a recipe names another host. The RTX PRO 4500, RTX 5080 and two-card results come from [rented machines](#one-suite-on-rented-machines-2026-12-30). They do not predict other hardware. |
 | Warm service | image and video timings start with the model service already running and the models loaded. The first job after a start also loads weights from disk and is reported separately when it was recorded. |
 | One change per A/B | a comparison changes one thing (a flag, a quantisation, a patch) and keeps prompts, seed and the rest of the stack identical. When more than one thing changed, the result is not used as evidence for either. |
 | Medians | repeated runs are summarised by the median; minimum and maximum are given where recorded. |
@@ -67,6 +67,26 @@ Numbers from different harnesses are not comparable with each other: the compari
 | KLD / top-1 | `llama-perplexity --kl-divergence` against a reference quant, 40 chunks of 512 tokens of wikitext-2 and of agent logs (one log fixture repeated to fill the chunks); comparable only against the same reference and corpus |
 | VRAM | peak MiB from `nvidia-smi` during the run; depends on context, KV type, speculation, `-ub` and vision |
 | Max context | the largest `-c` whose server loads AND answers a first request (a server that starts but closes the connection on the first request does not count) |
+
+## One suite on rented machines (2026-12-30)
+
+To compare cards I don't own, I rented machines on Vast.ai for one night and ran one script everywhere, my own RTX 8000 included. Used for the [RTX PRO 4500](rtx-pro-4500/README.md) and [RTX 5080](rtx-5080/README.md) recipes and the [card comparison](comparisons/gpu-comparison-2026-12.md).
+
+| Part | How |
+|---|---|
+| Gate | three known-answer questions; a setup that misses one is not measured |
+| Chat tasks | the four tasks of the RTX 8000 harness (code rewrite, log extraction, tool call, reasoning), production sampling, 4 seeds each, geometric mean over the tasks |
+| Speed by prompt length | ordinary chat requests over real code and prose at 8K, 32K, 128K, 256K and 300K tokens, up to 1,024 output tokens. Two code and two prose prompts up to 128K, one of each above |
+| No cached prompts | the prompts of the speed and long tests start with a random string |
+| Thinking | chat tasks and tool calls with the effort I use at home: `high` for Qwen4, `low` for Glimmer and Mistral. Qwen4's speed and long tests ran with thinking off |
+| Long test | a prompt of about 300K tokens with a planted code word plus a 2048 px image. Pass = the right code word and the right colour in the opening lines of the reply |
+| Largest context | the same test with a prompt that fills the window, from 1,048,576 tokens downwards |
+| Tool calls | 80 requests with nested arguments. Correct = the call parses and the arguments match. A clarifying question instead of a call counts as not correct |
+| Clock | Basalt, T-Engine and Strata: my client's clock, from the first token on. llama.cpp: the server's own timings for the same request |
+| Memory and power | highest `nvidia-smi` reading during the request |
+
+Limits: rented machines differ in processor and RAM, I had each for a few hours, and most rows are one to four replies. Read differences under about 5% as equal.
+A rented RTX 8000 decoded Qwen4 17% slower than mine with the same build, so two machines with the same card can differ by more than that.
 
 ## Reproducing
 

@@ -8,6 +8,8 @@ state/
 *.safetensors
 *.gguf
 __pycache__/
+# the installed engine
+runtimes/basalt/basalt/
 # Graphs are third-party: fetched by workflows/fetch-workflows.sh, never committed.
 arc-pro-b70/qwen-image-2.1/workflows/*.json
 quadro-rtx-8000/qwen-image-2.1/workflows/*.json
