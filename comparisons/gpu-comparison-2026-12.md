@@ -43,6 +43,7 @@ I wanted to know what to run these three models on: keep my Quadro RTX 8000, add
 | 1x RTX 6000, T-Engine | 4-bit experts, 8-bit dense layers | 354 | 2,518 | 174 | 2,379 | 165 | 125 | 589,191 | 71/80 |
 | 2x RTX 6000, T-Engine | the same | 353 | 4,156 | 209 | 3,932 | 194 | 175 | 1,029,175 | 65/80 |
 
+- **Longer prompts with Qwen4.** On my RTX 8000 it still named the code word and the colour at 632,458 and 694,809 tokens, but with its reasoning in the answer. At 757,989 it said there was no code word and no image.
 - On the rented machines, nearly every missed tool call was a question: the model asked for a missing date or time instead of calling. It happens with every engine.
 - **Two RTX 8000 were slower than one with llama.cpp**: 101 against 133 on the same rented machine, with `-sm tensor` and NCCL. I did not measure the simpler layer split.
 - **T-Engine ran the chat tasks as fast on one RTX 6000 as on two**: 354 against 353. The second card helps with long prompts. These two cards have no NVLink; a linked pair may gain something.
@@ -54,7 +55,7 @@ I wanted to know what to run these three models on: keep my Quadro RTX 8000, add
 | RTX PRO 4500, Basalt | MXFP4 | 29.4 GiB | 372 | 10,599 | 213 | 9,251 | 222 | 194 | 951,362 | 79/80 |
 | RTX 5080, Basalt | MXFP4 | 47.7 GiB | 258 (186 with 3 GiB less free RAM) | 11,662 | 181 | 11,896 | 184 | 171 | 759,111 | 80/80 |
 | RTX PRO 4500, llama.cpp | UD-Q4_K_XL (same MXFP4 experts) | 19 of 28 expert layers | 120 | 1,752 | 87 | 1,446 | 74 | not measured | not measured | 80/80 |
-| RTX 8000, llama.cpp | UD-Q4_K_XL (same MXFP4 experts) | 9 of 28 expert layers | 86 | 783 | 53 | 583 | 45 | 32 | 280,163 | 80/80 |
+| RTX 8000, llama.cpp | UD-Q4_K_XL (same MXFP4 experts) | 9 of 28 expert layers | 86 | 783 | 53 | 583 | 45 | 32 | 311,752 | 80/80 |
 | 2x RTX 8000, Strata | UD-Q4_K_XL (same MXFP4 experts) | none | 85 | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | 2x RTX 6000, T-Engine | Mistral's own MXFP4 release | 17.0 GiB | 230 | 4,243 | 169 | 4,249 | 157 | 129 | 1,038,086 | 80/80 |
 
